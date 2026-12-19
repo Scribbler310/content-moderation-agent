@@ -102,3 +102,16 @@ A dated log of every choice: the options considered, the choice, and why. Phase 
 - **Where it runs:** single-post latency is 7.8 ms on the GPU and 188 ms on the CPU (DistilBERT: 5.0 and 43 ms). DeBERTa therefore runs on the GPU next to llama-server in Phase 2. It needs well under 1 GB of VRAM, and llama-server with Qwen3-4B Q4_K_M uses about 9 GB. If VRAM contention shows up, DistilBERT on CPU (43 ms) is the fallback.
 - **Known weakness to carry into Phase 3:** on eval_scores_v1, DeBERTa gives 66% of borderline posts a near-certain score (< 0.05 or > 0.95) and has ECE 0.41. Its labels are good, its probabilities are overconfident, and the cascade's confidence band depends on them, so calibration (temperature scaling or isotonic regression on held-out rater data) comes before the band sweep.
 - **Not tried, given the time budget:** ModernBERT-base, longer training, label smoothing (it would also reduce overconfidence; a candidate for Phase 3).
+
+## 2026-12-19 D1.7: Add decision models as a pipeline (requested by the user)
+
+- **What they are:** Ollama "decision" models answer choice, yes/no ("noul") and score questions with **probabilities**, through `POST /v1/systemone` on the Ollama server, not chat completions (docs.ollama.com/api/systemone and /capabilities/decision, read 2026-12-19). There is no free text, no reasoning field and no sampling settings (no temperature or seed). They score options instead of generating, so the same input should give the same output. Usage reports input tokens only.
+- **Models on this PC (Ollama 0.40.24):**
+  - `d3:4b` (vLLM Semantic Router, Qwen3.5-based, Q8_0, Apache-2.0; the package uses a 4,096-token context; the publisher's text decision index is 52.6 for 4B).
+  - `tev1:4b` (Together AI, "experimental", fine-tuned from Qwen3.5 4B, Q8_0; about 2,000-token context, "keep inputs short"; trained on NLI, BoolQ, Banking77, AG News, SST-5 and synthetic policies; calibration "not fully tested").
+- **Smoke test (2026-12-19):** a harmless promo post gave both models `choice: spam` (d3 0.999, tev1 0.887), with independent probabilities for "abusive" (d3 0.001, tev1 0.009) and "promotional" (0.90, 0.66). Times were 7.0 s and 5.5 s per request, model load included. Input was 402 and 469 tokens.
+- **Plan (Phase 2):**
+  - New pipeline `decision`: one `choice` question over the 4 labels (criteria condensed from POLICY.md to fit the short context), plus `noul` questions for the score axes (abusive, targeted at a person or group, promotional). One request per post, run concurrently. The endpoint is set by `DECISION_BASE_URL` (default `http://127.0.0.1:11434`).
+  - Both models run on all of eval_v1 and eval_scores_v1 through the same harness. Their probabilities are exactly what the spectrum and calibration analysis needs, and they are a natural cascade step between the classifier and the generative agent.
+  - **Fairness to the other LLMs:** they run in Ollama (GGUF Q8_0), not llama-server, because the `/v1/systemone` endpoint and d3's prompt renderer exist only in Ollama. Latency is measured the same way, client-side wall clock with the model kept loaded (`keep_alive`).
+  - **Short context:** the full POLICY.md (about 1,500 tokens) does not fit tev1, so these models get a condensed policy, recorded as its own prompt version.
