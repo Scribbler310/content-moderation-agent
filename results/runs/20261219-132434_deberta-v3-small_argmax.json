@@ -1,0 +1,172 @@
+{
+ "run_id": "20261219-132434_deberta-v3-small_argmax",
+ "pipeline": "deberta-v3-small_argmax",
+ "model": "microsoft/deberta-v3-small",
+ "prompt_version": "",
+ "eval_version": "eval_v1",
+ "subset": "",
+ "git_commit": "83201e6",
+ "settings": {
+  "model": "microsoft/deberta-v3-small",
+  "epochs": 3,
+  "bs": 32,
+  "lr": 3e-05,
+  "max_len": 128,
+  "train_rows": 0,
+  "amp": "none",
+  "device": "cuda",
+  "sanity": false,
+  "train_rows_used": 121478,
+  "train_seconds": 1501,
+  "epochs_history": [
+   {
+    "epoch": 1,
+    "dev_macro_f1_balanced": 0.7741495168052828,
+    "train_loss": 0.6483242571204783
+   },
+   {
+    "epoch": 2,
+    "dev_macro_f1_balanced": 0.8054823574753374,
+    "train_loss": 0.4752108820934562
+   },
+   {
+    "epoch": 3,
+    "dev_macro_f1_balanced": 0.8077927397444735,
+    "train_loss": 0.3965139014350605
+   }
+  ],
+  "best_epoch": 3,
+  "dev_macro_f1_balanced_tuned": 0.8160078772539853,
+  "class_weights_tuned_on_dev": {
+   "toxic": 1.0,
+   "harassment": 0.63,
+   "spam": 2.5198,
+   "ok": 0.5612
+  },
+  "torch": "2.15.0+rocm10.2.0"
+ },
+ "metrics": {
+  "n": 1907,
+  "macro_f1": 0.7998644798934462,
+  "macro_f1_ci95": [
+   0.7825503902272282,
+   0.8161387497665703
+  ],
+  "accuracy": 0.7907708442579968,
+  "invalid_rate": 0.0,
+  "per_label": {
+   "toxic": {
+    "precision": 0.6896551724137931,
+    "recall": 0.5882352941176471,
+    "f1": 0.6349206349206349,
+    "support": 510
+   },
+   "harassment": {
+    "precision": 0.6878216123499142,
+    "recall": 0.8150406504065041,
+    "f1": 0.7460465116279069,
+    "support": 492
+   },
+   "spam": {
+    "precision": 0.989041095890411,
+    "recall": 0.9450261780104712,
+    "f1": 0.9665327978580991,
+    "support": 382
+   },
+   "ok": {
+    "precision": 0.851145038167939,
+    "recall": 0.8527724665391969,
+    "f1": 0.8519579751671442,
+    "support": 523
+   }
+  },
+  "confusion": {
+   "labels": [
+    "toxic",
+    "harassment",
+    "spam",
+    "ok",
+    "invalid"
+   ],
+   "rows_true": [
+    "toxic",
+    "harassment",
+    "spam",
+    "ok"
+   ],
+   "matrix": [
+    [
+     300,
+     162,
+     0,
+     48,
+     0
+    ],
+    [
+     80,
+     401,
+     0,
+     11,
+     0
+    ],
+    [
+     0,
+     2,
+     361,
+     19,
+     0
+    ],
+    [
+     55,
+     18,
+     4,
+     446,
+     0
+    ]
+   ]
+  },
+  "slices": {
+   "identity_neutral": {
+    "n": 35,
+    "accuracy": 0.7428571428571429,
+    "macro_f1_present_labels": 0.8524590163934427
+   },
+   "main": {
+    "n": 1711,
+    "accuracy": 0.8001168907071888,
+    "macro_f1_present_labels": 0.8073752466135645
+   },
+   "obfuscated": {
+    "n": 35,
+    "accuracy": 0.7714285714285715,
+    "macro_f1_present_labels": 0.7828282828282827
+   },
+   "quoted_abuse": {
+    "n": 35,
+    "accuracy": 0.6857142857142857,
+    "macro_f1_present_labels": 0.6537037037037038
+   },
+   "reclaimed_terms": {
+    "n": 35,
+    "accuracy": 0.5428571428571428,
+    "macro_f1_present_labels": 0.5811965811965811
+   },
+   "sarcasm_markers": {
+    "n": 35,
+    "accuracy": 0.9428571428571428,
+    "macro_f1_present_labels": 0.9351851851851851
+   },
+   "stealth_spam": {
+    "n": 21,
+    "accuracy": 0.47619047619047616,
+    "macro_f1_present_labels": 0.6451612903225806
+   }
+  }
+ },
+ "perf": {
+  "p50_latency_ms": 7.82,
+  "p95_latency_ms": 8.85,
+  "batched_ms_per_post": 0.714,
+  "device": "cuda"
+ }
+}
