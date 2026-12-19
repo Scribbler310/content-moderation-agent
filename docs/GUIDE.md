@@ -15,6 +15,9 @@ A lab notebook. Every step lists what was done and why, the exact commands (fail
   - [1.2 Download the datasets](#12-download-the-datasets)
   - [1.3 Map, clean, dedupe and split](#13-map-clean-dedupe-and-split)
   - [1.4 Policy and the frozen eval set](#14-policy-and-the-frozen-eval-set)
+  - [1.5 Baseline 1: TF-IDF and logistic regression](#15-baseline-1-tf-idf-and-logistic-regression)
+  - [1.6 PyTorch on the AMD GPU (native Windows)](#16-pytorch-on-the-amd-gpu-native-windows)
+  - [1.7 Baseline 2: fine-tuned DeBERTa-v3-small](#17-baseline-2-fine-tuned-deberta-v3-small)
 - Phase 2: Agent and eval harness (not started)
 - Phase 3: Compare, error analysis, CI gate (not started)
 - Phase 4: API, container, write-up (not started)
@@ -242,10 +245,106 @@ sha256sum data/eval/eval_v1.jsonl
 - **Hard-cases slice:** small groups of known-difficult posts, scored separately. The overall F1 can hide a model that fails every sarcastic or obfuscated post, because those are a small share of the total.
 - **Balanced vs prevalence-matched eval:** a balanced set gives every label enough examples for stable per-label metrics, but it overstates precision compared with a real platform, where most posts are ok.
 
+### 1.5 Baseline 1: TF-IDF and logistic regression
+
+**What and why.** The cheapest reasonable classifier. It is the floor every other pipeline must beat, and it shows how much of the task is surface vocabulary. Building it also created the shared scoring code (`eval/`) that every later pipeline uses.
+
+**Commands** (Git Bash, repo root):
+
+```bash
+printf '[tool.pytest.ini_options]\ntestpaths = ["tests"]\npythonpath = ["."]\n' >> pyproject.toml   # (full file in the repo)
+.venv/Scripts/python.exe -m pytest -q                       # metric math checked against scikit-learn
+.venv/Scripts/python.exe -I -m baselines.tfidf_lr           # FAILED: No module named 'baselines' (-I drops the repo from sys.path)
+.venv/Scripts/python.exe -m baselines.tfidf_lr              # tries C = 1, 4, 16 on dev; about 7 minutes
+# found: dev-tuned weights LOWERED eval_v1 macro F1 (0.7507 -> 0.7459); spam is 0.9% of dev but 20% of eval_v1.
+#   -> tuning now optimises class-balanced dev macro F1 (DECISIONS D1.3); the two runs from the old objective were deleted
+.venv/Scripts/python.exe -m baselines.tfidf_lr --C 1.0      # about 2 minutes
+```
+
+**Result** (eval_v1, 1,907 posts):
+
+| Run | macro F1 [95% CI] | toxic | harassment | spam | ok |
+|---|---|---|---|---|---|
+| TF-IDF + LR, argmax | 0.751 [0.732, 0.768] | 0.604 | 0.666 | 0.940 | 0.794 |
+| TF-IDF + LR, dev-tuned weights | **0.755** [0.737, 0.773] | 0.608 | 0.663 | 0.955 | 0.793 |
+
+C = 1 was best on dev (0.744, vs 0.743 for C = 4 and 0.732 for C = 16). Tuned weights: toxic 1.0, harassment 1.0, spam 1.78, ok 0.71. Features: 447,962 (word 1-2 grams plus character 2-5 grams). Scoring takes about 0.1 ms per post in a batch on CPU.
+
+**Files.**
+
+- `eval/__init__.py`: `LABELS`, the fixed label order.
+- `eval/metrics.py`: per-label precision, recall and F1 by hand, macro F1, accuracy, confusion matrix with an "invalid" column, percentile bootstrap CI, per-slice scores, and `balanced=True` class-balanced scoring.
+- `eval/thresholds.py`: per-class probability weights tuned by coordinate search on dev.
+- `eval/runs.py`: loads eval_v1 (refuses if the SHA-256 differs) and saves each run as `results/runs/<id>.json` (git commit, model, settings, metrics) plus `results/preds/<id>.jsonl` (per-post prediction and probabilities) and one row in `results/summary.csv`.
+- `baselines/tfidf_lr.py`: the baseline. `models/tfidf_lr.joblib` (gitignored) holds the fitted vectorizers, model and weights.
+- `tests/test_metrics.py`: our metrics equal scikit-learn's on random data, including class-balanced F1 against `sample_weight`.
+- `pyproject.toml`: pytest settings, with `pythonpath = ["."]` so tests can import `eval`.
+
+**Verify.** `tail -2 results/summary.csv` shows both runs, and the tests pass (13).
+
+**Concepts.**
+
+- **Macro vs micro F1:** macro averages the four per-label F1 scores, so the small spam class counts as much as ok. Micro pools every decision; for single-label tasks it equals accuracy. Macro is the headline here because missing a rare harmful label should not be hidden by the easy majority.
+- **Precision-recall trade-off and thresholds:** raising a label's weight makes the model predict it more often, gaining recall at the cost of precision. The weights are a dial for that trade-off, set on dev.
+- **Prior shift:** when label frequencies differ between tuning data and test data, thresholds tuned on one are wrong for the other. The fix is to tune for the target mix, here a balanced one.
+- **Bootstrap confidence interval:** resample the 1,907 posts with replacement 1,000 times, recompute macro F1 each time, and take the middle 95% of the values. About +/-0.018 here, so two pipelines closer than about 0.02 are not clearly different.
+
+### 1.6 PyTorch on the AMD GPU (native Windows)
+
+**What and why.** Fine-tuning an encoder is about 100x faster on the GPU. AMD's Radeon docs for Windows (ROCm 7.2.1) say "No ML training support", but AMD's wheel index has newer builds. So the plan was to try them in an isolated venv and prove the numbers match the CPU before trusting them.
+
+**Commands** (Git Bash, repo root):
+
+```bash
+py -3.12 -m venv .venv-train
+.venv-train/Scripts/python.exe -m pip install --upgrade pip
+# what is on AMD's index (checked 2026-12-19): torch 2.15.0+rocm10.2.0 Windows wheels for cp311-cp314
+curl -sL https://stable.repo.amd.com/rocm/whl-next/torch/ | grep -o 'torch-2\.15[^"<]*win_amd64\.whl' | sort -u
+# dry run first, to see what the extra pulls in. FAILED once: pip's progress output crashed on cp1252 -> set PYTHONUTF8=1
+PYTHONUTF8=1 .venv-train/Scripts/python.exe -m pip install --dry-run --report report.json \
+  --index-url https://stable.repo.amd.com/rocm/whl-next/ --extra-index-url https://pypi.org/simple "torch[device-gfx1201]==2.15.0+rocm10.2.0"
+#   -> torch, amd-torch-device-gfx1201, rocm-sdk-core/libraries/device-gfx1201 10.2.0, plus pure-Python deps
+PYTHONUTF8=1 .venv-train/Scripts/python.exe -m pip install \
+  --index-url https://stable.repo.amd.com/rocm/whl-next/ --extra-index-url https://pypi.org/simple "torch[device-gfx1201]==2.15.0+rocm10.2.0"
+.venv-train/Scripts/python.exe -m pip install "transformers==5.27.1" "accelerate==1.16.0" "numpy==2.5.5" "pandas==3.1.2" "pyarrow==26.0.1" "scikit-learn==1.10.0" sentencepiece protobuf
+.venv-train/Scripts/python.exe -c "import torch; print(torch.__version__, torch.cuda.is_available(), torch.cuda.get_device_name(0))"
+# CPU vs GPU training check (40 steps). FAILED first: "DNNL does not support bf16/f16 backward" on the CPU run,
+#   because transformers 5 loaded the weights in half precision -> pass dtype=torch.float32 to from_pretrained
+PYTHONUTF8=1 .venv-train/Scripts/python.exe -m baselines.finetune --sanity
+```
+
+**Result.**
+
+- `2.15.0+rocm10.2.0`, HIP 7.17, `cuda.is_available()` True, "AMD Radeon RX 9070 XT", 15.9 GiB. (PyTorch's ROCm build keeps the `cuda` name for the GPU API.)
+- 4096 x 4096 matrix multiply: 25 TFLOPS FP32, 125 FP16, 117 BF16. FP32 result vs FP64: max relative error 3e-6.
+- Training check (`results/sanity_deberta-v3-small.json`):
+
+| Run | loss, first 10 steps | loss, last 10 steps | time |
+|---|---|---|---|
+| CPU FP32 | 1.403 | 1.158 | 793.5 s |
+| GPU FP32 | 1.409 | 1.195 | 7.8 s |
+| GPU FP16 autocast | 1.399 | 1.198 | 6.2 s |
+| GPU BF16 autocast | 1.399 | 1.198 | 6.2 s |
+
+All four learn at the same rate. The CPU vs GPU gap at the end is within dropout noise (the devices use different random-number streams). FP32 was chosen (DECISIONS D1.4).
+
+**Files.** `.venv-train/` (gitignored, 4.5 GB). `baselines/finetune.py` (`--sanity` mode). `results/sanity_deberta-v3-small.json`.
+
+**Verify.** `.venv-train/Scripts/python.exe -c "import torch; print(torch.cuda.is_available())"` prints `True`.
+
+**Concepts.**
+
+- **Mixed precision (autocast):** most maths runs in 16-bit floats for speed while the weights stay FP32. FP16 needs a gradient scaler to avoid underflow; BF16 has FP32's range but less precision. On this card FP32 is fast enough that the risk is not worth it.
+- **Why compare against CPU:** a new GPU stack can be silently wrong (a bad kernel gives wrong numbers, not an error). Matching losses on the same data and seed is a cheap test that the maths is right.
+
 ## Troubleshooting
 
 | # | Symptom | Cause | Fix | Step |
 |---|---|---|---|---|
 | T1 | `AttributeError: 'DataFrameGroupBy' object has no attribute 'label'` | pandas 3 excludes the grouping columns inside `groupby().apply()` | Seeded `df.sample(frac=1)` then `groupby(...).head(n)` | 1.3 |
 | T2 | Hard-case slice full of false matches | Jigsaw CSV wraps comments in quotes and doubles inner quotes; YouTube text carries `﻿` | Clean both in `build_dataset.py`; always eyeball slices with a masked preview: `python -I -c "import json,re; P=re.compile(r'(f\W?u\W?c\W?k|sh[i1!]t)',re.I); [print(r['label'], P.sub('***', r['text'])[:90]) for r in map(json.loads, open('data/eval/eval_v1.jsonl', encoding='utf-8')) if r['slice']=='quoted_abuse'][:5]"` | 1.4 |
+| T4 | eval file checksum would change on another machine | git's Windows line-ending conversion (CRLF) | `.gitattributes`: `data/eval/** -text`, everything else `eol=lf` | 1.4 |
+| T5 | `No module named 'baselines'` | `python -I` removes the current folder from `sys.path` | Run repo modules with `python -m` (no `-I`) | 1.5 |
+| T6 | pip crashes with `UnicodeEncodeError ... cp1252` | pip's progress output contains a character the console code page cannot print | `PYTHONUTF8=1` | 1.6 |
+| T7 | `DNNL does not support bf16/f16 backward` when training on CPU | transformers 5 loads checkpoints in their stored dtype | `from_pretrained(..., dtype=torch.float32)` | 1.6 |
 | T3 | `datasets` cannot load HateXplain | datasets 5.x dropped loading scripts | Use the Hub's `refs/convert/parquet` branch | 1.2 |

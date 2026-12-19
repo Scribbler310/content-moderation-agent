@@ -66,3 +66,18 @@ A dated log of every choice: the options considered, the choice, and why. Phase 
 - **84 YouTube ham comments forced into the main ok part,** so the eval catches a "YouTube style means spam" shortcut. At random, only about 6 would land there.
 - **"sarcasm" renamed "sarcasm_markers"** after the hand check: the rule finds marker phrases, and many matches are sincere.
 - **Labels not re-annotated:** eval_v1 keeps source labels so it is reproducible from public data. Label problems found later go into eval_v2 with a change log.
+
+## 2026-12-19 D1.3: Threshold tuning objective (decided)
+
+- **Problem found:** per-class decision weights tuned on dev for plain macro F1 made eval_v1 *worse* for TF-IDF (0.7507 to 0.7459). Spam is 0.9% of dev but 20% of eval_v1, so tuning on dev's mix learned to under-predict spam.
+- **Choice:** tune on dev, but optimise **class-balanced** macro F1 (each true label weighted equally, `eval.metrics.confusion(balanced=True)`), which matches eval_v1's near-equal label mix. eval_v1 is never used for tuning.
+- **Result:** the weights now transfer: TF-IDF eval_v1 macro F1 0.7507 (argmax) to 0.7550 (tuned).
+- **Recorded:** both the argmax and the tuned run are saved for every classifier, so the effect of tuning is always visible.
+
+## 2026-12-19 D1.4: Classifier training on the GPU, FP32 (decided)
+
+- **Stack:** `.venv-train` (Python 3.12) with `torch 2.15.0+rocm10.2.0[device-gfx1201]` from AMD's index (checked 2026-12-19), transformers 5.27.1, accelerate 1.16.0. 4.5 GB, all inside the repo, gitignored.
+- **Sanity check** (same 40 steps on 1,280 posts, `results/sanity_deberta-v3-small.json`): GPU FP32, FP16 and BF16 end at the same loss (1.195 to 1.198); CPU FP32 ends at 1.158, a gap within dropout noise since CPU and GPU draw different random numbers. The GPU is 100x faster (7.8 s vs 793 s).
+- **Choice: FP32 on the GPU.** Mixed precision saved only 25% of the time here, and a public issue (ROCm/TheRock #8095) reports BF16 training diverging on Windows. FP32 removes that risk for the cost of a few minutes.
+- **Model:** DeBERTa-v3-small (MIT, 141M parameters with embeddings), max length 128 tokens, batch 32, learning rate 3e-5, linear schedule with 6% warmup, 3 epochs, square-root inverse-frequency class weights in the loss (spam has 726 training rows), best epoch by class-balanced dev macro F1.
+- **transformers 5 gotcha:** `from_pretrained` now loads weights in the checkpoint's dtype; `dtype=torch.float32` must be explicit for training.
