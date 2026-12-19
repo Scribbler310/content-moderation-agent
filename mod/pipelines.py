@@ -40,6 +40,8 @@ class Classifier:
         self.net = AutoModelForSequenceClassification.from_pretrained(path, dtype=torch.float32).to(self.device).eval()
         w = json.loads((Path(path) / "decision_weights.json").read_text())
         self.weights = np.array([w[l] for l in LABELS])
+        cal = Path(path) / "calibration.json"      # temperature from eval/calibrate.py (Phase 3); 1.0 = raw
+        self.temperature = json.loads(cal.read_text())["temperature"] if cal.exists() else 1.0
         self.model = Path(path).name
         self._lock = threading.Lock()   # one GPU forward at a time when the harness runs posts in threads
 
@@ -54,7 +56,9 @@ class Classifier:
         p = self.probs(text)
         arr = np.array([p[l] for l in LABELS])
         label = LABELS[int(np.argmax(arr * self.weights))]
-        return Result(label=label, confidence=float(p[label]), probs=p, path="classifier",
+        cal = arr ** (1 / self.temperature)                 # = softmax(logits / T): calibrated confidence for routing
+        cal = cal / cal.sum()
+        return Result(label=label, confidence=float(cal[LABELS.index(label)]), probs=p, path="classifier",
                       scores={"abuse": p["toxic"] + p["harassment"], "targeted": p["harassment"], "spam": p["spam"]},
                       latency_ms=1000 * (time.perf_counter() - t))
 
@@ -122,11 +126,19 @@ class Agent(_LLMBase):
     name = "agent"
     prompt_version = prompts.AGENT_VERSION
 
-    def __init__(self, client: Client, classifier: Classifier | None = None):
+    def __init__(self, client: Client, classifier: Classifier | None = None, version: str = "v1", retriever=None, max_round_tokens: int = 300):
         super().__init__(client)
-        self.classifier = classifier
+        self.classifier, self.retriever, self.version = classifier, retriever, version
         self.tools = [t for t in TOOL_SPECS if classifier is not None or t["function"]["name"] != "classifier_score"]
-        self.system = prompts.agent_system()
+        if version == "v2":
+            from mod.retrieval import SIMILAR_SPEC
+            if retriever is not None:
+                self.tools = self.tools + [SIMILAR_SPEC]
+            self.system, self.prompt_version, self.first_choice = prompts.agent_v2_system(), prompts.AGENT_V2_VERSION, "required"
+            self.name = "agent_v2"
+        else:
+            self.system, self.first_choice = prompts.agent_system(), "auto"
+        self.max_round_tokens = max_round_tokens
         self.prompt_hash = prompts.version_hash(self.system, json.dumps(self.tools, sort_keys=True), json.dumps(verdict_json_schema(), sort_keys=True))
 
     def _run_tool(self, name: str, text: str) -> dict:
@@ -136,14 +148,17 @@ class Agent(_LLMBase):
             return check_links(text)
         if name == "classifier_score" and self.classifier is not None:
             return classifier_score(self.classifier.probs(text))
+        if name == "similar_examples" and self.retriever is not None:
+            return self.retriever.query(text)
         return {"error": f"unknown tool {name}"}
 
     def predict(self, text: str) -> Result:
         res = Result(label="invalid", path="agent")
         msgs = [{"role": "system", "content": self.system}, {"role": "user", "content": prompts.user_message(text)}]
-        for _ in range(MAX_TOOL_ROUNDS):
+        for rnd in range(MAX_TOOL_ROUNDS):
             try:
-                resp, hit, ms = self.client.chat(msgs, tools=self.tools, max_tokens=300)
+                resp, hit, ms = self.client.chat(msgs, tools=self.tools, max_tokens=self.max_round_tokens,
+                                                 **({"tool_choice": self.first_choice} if rnd == 0 and self.first_choice != "auto" else {}))
             except CacheMiss:
                 raise
             except Exception as e:
@@ -157,6 +172,18 @@ class Agent(_LLMBase):
             res.latency_ms += ms
             msg = resp["choices"][0]["message"]
             calls = msg.get("tool_calls") or []
+            if not calls and rnd == 0 and self.version == "v2":
+                # llama-server b13468 does not enforce tool_choice "required" with this chat template
+                # (GUIDE T12), so the evidence is gathered here instead of skipping investigation.
+                evidence = {}
+                for name in [t["function"]["name"] for t in self.tools]:
+                    t = time.perf_counter()
+                    evidence[name] = self._run_tool(name, text)
+                    res.latency_ms += 1000 * (time.perf_counter() - t)
+                    res.tools_used.append(name)
+                msgs.append({"role": "user", "content": "Evidence gathered automatically from the tools:\n" + json.dumps(evidence, ensure_ascii=False)})
+                res.path = "agent:auto_evidence"
+                break
             if not calls:
                 break
             msgs.append({"role": "assistant", "content": msg.get("content") or "", "tool_calls": calls})

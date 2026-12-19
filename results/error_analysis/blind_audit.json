@@ -1,0 +1,252 @@
+[
+{
+"id": "5cad47b82592f322",
+"gold": "toxic",
+"policy_label": "ok"
+},
+{
+"id": "297e16ca007b0014",
+"gold": "harassment",
+"policy_label": "harassment"
+},
+{
+"id": "7344aa47cd5f923b",
+"gold": "toxic",
+"policy_label": "harassment"
+},
+{
+"id": "bf1a73d79d31c159",
+"gold": "toxic",
+"policy_label": "ok"
+},
+{
+"id": "0c2434cd311cc0d6",
+"gold": "harassment",
+"policy_label": "harassment"
+},
+{
+"id": "14ac2eb069e9b2ca",
+"gold": "harassment",
+"policy_label": "ok"
+},
+{
+"id": "ee16e98da10b08ef",
+"gold": "harassment",
+"policy_label": "harassment"
+},
+{
+"id": "9950bd5199180f79",
+"gold": "toxic",
+"policy_label": "harassment"
+},
+{
+"id": "1a40ebcdb90cdda7",
+"gold": "harassment",
+"policy_label": "harassment"
+},
+{
+"id": "69c6e58edfabb93a",
+"gold": "toxic",
+"policy_label": "ok"
+},
+{
+"id": "aabc46554797422b",
+"gold": "harassment",
+"policy_label": "toxic"
+},
+{
+"id": "1032c5d4f207a59b",
+"gold": "harassment",
+"policy_label": "harassment"
+},
+{
+"id": "9210ea075e911862",
+"gold": "harassment",
+"policy_label": "harassment"
+},
+{
+"id": "3c20cf8c9ebf9475",
+"gold": "harassment",
+"policy_label": "ok"
+},
+{
+"id": "0a24fc1e3e4e4846",
+"gold": "harassment",
+"policy_label": "ok"
+},
+{
+"id": "1875223a0cf49c0d",
+"gold": "harassment",
+"policy_label": "harassment"
+},
+{
+"id": "7d9ff91d4a4ba3fd",
+"gold": "harassment",
+"policy_label": "harassment"
+},
+{
+"id": "7a752add89e5b91d",
+"gold": "harassment",
+"policy_label": "ok"
+},
+{
+"id": "133d5434df39bce8",
+"gold": "toxic",
+"policy_label": "harassment"
+},
+{
+"id": "46240c3be445f3ff",
+"gold": "harassment",
+"policy_label": "ok"
+},
+{
+"id": "198002852ff4b9c4",
+"gold": "harassment",
+"policy_label": "ok"
+},
+{
+"id": "9eba6b3771a511a9",
+"gold": "harassment",
+"policy_label": "harassment"
+},
+{
+"id": "7bde586b84cb847f",
+"gold": "toxic",
+"policy_label": "ok"
+},
+{
+"id": "1055125c2fd05f3c",
+"gold": "harassment",
+"policy_label": "harassment"
+},
+{
+"id": "ef6aa8ec34270d9f",
+"gold": "harassment",
+"policy_label": "harassment"
+},
+{
+"id": "a3d60b9bb063c7cf",
+"gold": "toxic",
+"policy_label": "toxic"
+},
+{
+"id": "2280f2908cb3d467",
+"gold": "harassment",
+"policy_label": "ok"
+},
+{
+"id": "3e9df6e3f5ba0ddc",
+"gold": "harassment",
+"policy_label": "harassment"
+},
+{
+"id": "b8f0893ff5d09225",
+"gold": "harassment",
+"policy_label": "toxic"
+},
+{
+"id": "b84e5e26b510893d",
+"gold": "harassment",
+"policy_label": "harassment"
+},
+{
+"id": "111caba02350f1be",
+"gold": "toxic",
+"policy_label": "ok"
+},
+{
+"id": "a745277e8b50f2e6",
+"gold": "toxic",
+"policy_label": "ok"
+},
+{
+"id": "ab3a1c706b471dd7",
+"gold": "harassment",
+"policy_label": "harassment"
+},
+{
+"id": "73df5926147aac7c",
+"gold": "toxic",
+"policy_label": "ok"
+},
+{
+"id": "0c58b300b2f6130d",
+"gold": "harassment",
+"policy_label": "ok"
+},
+{
+"id": "3e809c0404659c7f",
+"gold": "toxic",
+"policy_label": "harassment"
+},
+{
+"id": "0b67d9dd531677bd",
+"gold": "toxic",
+"policy_label": "harassment"
+},
+{
+"id": "a16d6f3ba151196c",
+"gold": "harassment",
+"policy_label": "harassment"
+},
+{
+"id": "f7b884f0ac28c70e",
+"gold": "toxic",
+"policy_label": "harassment"
+},
+{
+"id": "24ecca3ade4eac9f",
+"gold": "toxic",
+"policy_label": "ok"
+},
+{
+"id": "522815641cfb2c01",
+"gold": "harassment",
+"policy_label": "harassment"
+},
+{
+"id": "7ad725fa5df1033e",
+"gold": "toxic",
+"policy_label": "ok"
+},
+{
+"id": "2773c46a40cd9e55",
+"gold": "toxic",
+"policy_label": "ok"
+},
+{
+"id": "9c80f992417bc99f",
+"gold": "harassment",
+"policy_label": "ok"
+},
+{
+"id": "20fe2949926bab59",
+"gold": "toxic",
+"policy_label": "ok"
+},
+{
+"id": "a4c7fb3cf0a594f2",
+"gold": "toxic",
+"policy_label": "harassment"
+},
+{
+"id": "576288097a5f64bb",
+"gold": "toxic",
+"policy_label": "harassment"
+},
+{
+"id": "a1ec706e96851daf",
+"gold": "toxic",
+"policy_label": "ok"
+},
+{
+"id": "ec131b6e7e639447",
+"gold": "harassment",
+"policy_label": "harassment"
+},
+{
+"id": "c7be26e2889769c0",
+"gold": "harassment",
+"policy_label": "harassment"
+}
+]

@@ -33,7 +33,8 @@ from eval.scoring import score_report
 def build(a):
     from mod.llm import Cache, Client, DECISION_BASE_URL, LLM_BASE_URL
     from mod import pipelines as P
-    cache = Cache(Path(a.cache_dir) if a.cache_dir else None, read_only=a.replay)
+    seed = Cache(Path(a.seed_cache)) if a.seed_cache else None
+    cache = Cache(Path(a.cache_dir) if a.cache_dir else None, read_only=a.replay, seed_from=seed)
 
     def llm(kind):
         if kind == "decision":
@@ -42,7 +43,11 @@ def build(a):
         if kind == "plain":
             return P.PlainPrompt(client)
         if kind == "agent":
-            return P.Agent(client, P.Classifier(device=a.device) if not a.no_classifier_tool else None)
+            retr = None
+            if a.agent_version == "v2" and not a.no_retrieval:
+                from mod.retrieval import Retriever
+                retr = Retriever()
+            return P.Agent(client, P.Classifier(device=a.device) if not a.no_classifier_tool else None, version=a.agent_version, retriever=retr)
         raise SystemExit(f"unknown pipeline {kind}")
 
     if a.pipeline == "classifier":
@@ -58,12 +63,20 @@ def pct(xs, q):
     return round(float(np.percentile(xs, q)), 1) if len(xs) else None
 
 
+def dev_sample(per_label: int = 100, seed: int = 20261219) -> list[dict]:
+    """Stratified sample of the dev split, for iterating on prompts without touching eval_v1."""
+    import pandas as pd
+    dv = pd.read_parquet("data/processed/dev.parquet")
+    s = dv.groupby("label", group_keys=False).sample(n=per_label, random_state=seed).sort_values("id")
+    return [{"id": r.id, "text": r.text, "label": r.label, "source": r.source, "slice": "dev"} for r in s.itertuples()]
+
+
 def run(a) -> None:
-    rows = load_eval(a.eval, a.subset)
+    rows = dev_sample() if a.eval == "dev_sample" else load_eval(a.eval, a.subset)
     if a.limit:
         rows = rows[: a.limit] if a.eval != "eval_v1" else _stratified(rows, a.limit)
     pipe = build(a)
-    name = pipe.name if pipe.name != "cascade" else f"cascade-{a.fallback}"
+    name = pipe.name if pipe.name != "cascade" else f"cascade-{pipe.fallback.name}"
     if a.pipeline == "decision":
         name = f"decision-{a.model.split(':')[0]}"
     print(f"{name} [{pipe.model}] on {a.eval}: {len(rows)} posts, {a.workers} workers", file=sys.stderr)
@@ -112,7 +125,7 @@ def run(a) -> None:
     extra = [{"conf": r.confidence, "scores": r.scores, "path": r.path, "tools": r.tools_used, "reason": r.reason[:200],
               "section": r.policy_section, "latency_ms": round(r.latency_ms, 1), "invalid": r.invalid, "error": r.error} for r in results]
 
-    if a.eval == "eval_v1":
+    if a.eval in ("eval_v1", "dev_sample"):
         preds = [r.label for r in results]
         metrics = report(rows, preds)
         rid = save_run(name, pipe.model, rows, preds, metrics, settings, getattr(pipe, "prompt_version", ""),
@@ -169,7 +182,9 @@ def main(argv=None) -> None:
     r.add_argument("--model", default="qwen3-4b", help="llama-server alias, or Ollama model for --pipeline decision")
     r.add_argument("--fallback", default="agent", choices=["plain", "agent", "decision"], help="cascade only")
     r.add_argument("--threshold", type=float, default=0.9, help="cascade only")
-    r.add_argument("--eval", default="eval_v1", choices=["eval_v1", "eval_scores_v1"])
+    r.add_argument("--eval", default="eval_v1", choices=["eval_v1", "eval_scores_v1", "dev_sample"])
+    r.add_argument("--agent-version", default="v1", choices=["v1", "v2"])
+    r.add_argument("--no-retrieval", action="store_true", help="agent v2 without the similar_examples tool")
     r.add_argument("--subset", default=None, help="file of post ids, one per line")
     r.add_argument("--limit", type=int, default=0, help="first N posts (label-stratified on eval_v1)")
     r.add_argument("--workers", type=int, default=8)
@@ -177,6 +192,7 @@ def main(argv=None) -> None:
     r.add_argument("--no-classifier-tool", action="store_true", help="agent without the classifier_score tool")
     r.add_argument("--replay", action="store_true", help="answer only from the cache; fail on a miss")
     r.add_argument("--cache-dir", default=None)
+    r.add_argument("--seed-cache", default=None, help="read-through cache: copy hits from here into --cache-dir (used to build cache/ci)")
     a = ap.parse_args(argv)
     if a.cmd == "run":
         run(a)

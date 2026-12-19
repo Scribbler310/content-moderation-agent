@@ -23,9 +23,10 @@ SEED = 20261219
 
 
 class Cache:
-    def __init__(self, root: Path | None = None, read_only: bool = False):
+    def __init__(self, root: Path | None = None, read_only: bool = False, seed_from: "Cache | None" = None):
         self.root = root or Path(os.environ.get("LLM_CACHE_DIR", ROOT / "cache" / "llm"))
         self.read_only = read_only
+        self.seed_from = seed_from     # read-through: a miss here that hits seed_from is copied here (builds cache/ci)
         self._lock = threading.Lock()
 
     @staticmethod
@@ -37,7 +38,14 @@ class Cache:
 
     def get(self, k: str) -> dict | None:
         p = self.path(k)
-        return json.loads(p.read_text(encoding="utf-8")) if p.exists() else None
+        if p.exists():
+            return json.loads(p.read_text(encoding="utf-8"))
+        if self.seed_from is not None:
+            v = self.seed_from.get(k)
+            if v is not None:
+                self.put(k, v)
+            return v
+        return None
 
     def put(self, k: str, value: dict) -> None:
         if self.read_only:
@@ -77,12 +85,12 @@ class Client:
         return resp, False, ms
 
     def chat(self, messages: list[dict], schema: dict | None = None, tools: list[dict] | None = None,
-             max_tokens: int = 400) -> tuple[dict, bool, float]:
+             max_tokens: int = 400, tool_choice: str = "auto") -> tuple[dict, bool, float]:
         body = {"model": self.model, "messages": messages, "temperature": 0, "seed": SEED, "max_tokens": max_tokens}
         if schema is not None:
             body["response_format"] = {"type": "json_schema", "json_schema": {"name": "verdict", "schema": schema, "strict": True}}
         if tools:
-            body["tools"], body["tool_choice"] = tools, "auto"
+            body["tools"], body["tool_choice"] = tools, tool_choice
         return self._call("chat", f"{self.base_url}/chat/completions", body)
 
     def decide(self, state: dict, questions: dict) -> tuple[dict, bool, float]:

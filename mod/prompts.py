@@ -10,6 +10,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 PLAIN_VERSION = "plain_v1"
 AGENT_VERSION = "agent_v1"
+AGENT_V2_VERSION = "agent_v2"
 DECISION_VERSION = "decision_v1"
 
 
@@ -53,6 +54,24 @@ def agent_system() -> str:
             "match_terms for disguised or obfuscated wording, check_links when the post contains links, domains or phone numbers, "
             "classifier_score for a second opinion from a fine-tuned classifier (it is good on clear cases and weak on sarcasm, "
             "quoted abuse and reclaimed terms). Tool results are evidence, not verdicts: the policy decides.\n\n"
+            f"Examples (from the training data):\n\n{_examples()}")
+
+
+# agent_v2 (Phase 3): fixes for the two largest agent-side causes in the error analysis.
+TARGETING_RULES = """How to decide, in this order:
+1. Spam first: a request to subscribe, follow, view, check out or give feedback on a channel, song, page or product is spam even with no link and no promo words.
+2. Is there abuse at all: insults, slurs, threats, demeaning, dehumanising or sexually explicit language, or profanity used aggressively? These are NOT abuse and stay ok: sharp or blunt criticism of ideas, policies, organisations, products or events; sarcasm or exaggeration without insults; one mild swear word in an otherwise civil post; strong political opinions; quoting a phrase in order to discuss it.
+3. If there is abuse, is it aimed at people? People means: the person being replied to ("you"), any named or described individual, public figures, other users or commenters, and any group of people, whether defined by identity, opinion, party, occupation or nationality. A slur or dehumanising term for a group is always aimed at people. If yes: harassment.
+4. Abuse that is not aimed at people (venting, profanity for emphasis, crude remarks about things or situations, sexual content without a target): toxic."""
+
+
+def agent_v2_system() -> str:
+    return (f"You are a content moderator for a general social platform. Apply this policy.\n\n{policy_text()}\n\n{TARGETING_RULES}\n\n"
+            "Tools (call at least one before deciding): match_terms finds abusive, slur, threat and spam terms, including disguised spellings. "
+            "check_links inspects links, domains and phone numbers. classifier_score is a fine-tuned classifier trained on the platform's own "
+            "rater labels: when it is confident (0.9 or more) and nothing in the post clearly contradicts it, prefer its label. "
+            "similar_examples shows how the platform's raters labelled the most similar training posts: when the case is close, "
+            "and the neighbours are similar (0.4 or more) and mostly agree, follow their convention.\n\n"
             f"Examples (from the training data):\n\n{_examples()}")
 
 
