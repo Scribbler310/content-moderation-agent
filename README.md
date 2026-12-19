@@ -11,7 +11,7 @@ An LLM agent that labels social media and forum posts as **toxic**, **harassment
 ```mermaid
 flowchart LR
     post[Post] --> api[FastAPI /moderate]
-    api --> clf[Fine-tuned small classifier<br/>CPU]
+    api --> clf[Fine-tuned DeBERTa-v3-small<br/>GPU]
     clf -->|confident| out[Label + reason]
     clf -->|uncertain| agent[LLM agent<br/>policy + tools]
     agent --> tools[Keyword / obfuscation matcher<br/>offline URL checker<br/>classifier score]
