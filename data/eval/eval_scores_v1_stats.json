@@ -1,0 +1,21 @@
+{
+ "rows": 800,
+ "sha256": "b22c9501152ce3b3e6618f9caf49a90a6b94c80b0be8dd9f86c919f1d458764e",
+ "groups": {
+  "anchor_ok": 100,
+  "anchor_toxic": 100,
+  "borderline_0.1-0.2": 150,
+  "borderline_0.2-0.3": 150,
+  "borderline_0.3-0.4": 150,
+  "borderline_0.4-0.5": 150
+ },
+ "toxicity_mean_by_group": {
+  "anchor_ok": 0.0,
+  "anchor_toxic": 0.5820000171661377,
+  "borderline_0.1-0.2": 0.1589999943971634,
+  "borderline_0.2-0.3": 0.2029999941587448,
+  "borderline_0.3-0.4": 0.3019999861717224,
+  "borderline_0.4-0.5": 0.4050000011920929
+ },
+ "targeted_ge_0.5": 46
+}

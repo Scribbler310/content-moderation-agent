@@ -20,9 +20,17 @@ def _key(t: str) -> str:
     return re.sub(r"\s+", " ", re.sub(r"[^a-z0-9 ]+", " ", t)).strip()
 
 
-def test_eval_checksum_matches():
-    expected = Path("data/eval/SHA256SUMS").read_text().split()[0]
-    assert hashlib.sha256(EVAL.read_bytes()).hexdigest() == expected
+@pytest.mark.parametrize("name", ["eval_v1.jsonl", "eval_scores_v1.jsonl"])
+def test_frozen_eval_checksums_match(name):
+    from eval.runs import frozen_sha256
+    assert hashlib.sha256((Path("data/eval") / name).read_bytes()).hexdigest() == frozen_sha256(name)
+
+
+def test_eval_scores_disjoint_from_eval_v1():
+    a = {_key(json.loads(l)["text"]) for l in EVAL.open(encoding="utf-8")}
+    b = [json.loads(l) for l in open("data/eval/eval_scores_v1.jsonl", encoding="utf-8")]
+    assert not a & {_key(r["text"]) for r in b}
+    assert all(0.0 <= r["toxicity"] <= 1.0 and 0.0 <= r["targeted"] <= 1.0 for r in b)
 
 
 def test_eval_rows_unique():

@@ -61,3 +61,17 @@ def test_balanced_confusion_equals_sklearn_with_inverse_frequency_weights():
     sw = compute_sample_weight("balanced", Y_TRUE)
     expected = f1_score(Y_TRUE, Y_PRED, labels=LABELS, average="macro", sample_weight=sw)
     assert macro_f1(Y_TRUE, Y_PRED, balanced=True) == pytest.approx(expected)
+
+
+def test_scoring_metrics_match_scipy_and_sklearn():
+    from scipy.stats import rankdata, spearmanr
+    from sklearn.metrics import roc_auc_score
+    from eval.scoring import auc, calibration, rank, spearman
+    x = rng.integers(0, 5, 200).astype(float)          # heavy ties, like rater fractions
+    y = x + rng.normal(0, 1, 200)
+    assert np.allclose(rank(x), rankdata(x))
+    assert spearman(x, y) == pytest.approx(spearmanr(x, y).statistic)
+    neg, pos = rng.random(50), rng.random(60) + 0.3
+    assert auc(neg, pos) == pytest.approx(roc_auc_score([0] * 50 + [1] * 60, np.r_[neg, pos]))
+    c = calibration(np.full(10, 0.3), np.full(10, 0.3))
+    assert c["ece"] == pytest.approx(0) and c["mae"] == pytest.approx(0)
