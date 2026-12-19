@@ -81,3 +81,16 @@ A dated log of every choice: the options considered, the choice, and why. Phase 
 - **Choice: FP32 on the GPU.** Mixed precision saved only 25% of the time here, and a public issue (ROCm/TheRock #8095) reports BF16 training diverging on Windows. FP32 removes that risk for the cost of a few minutes.
 - **Model:** DeBERTa-v3-small (MIT, 141M parameters with embeddings), max length 128 tokens, batch 32, learning rate 3e-5, linear schedule with 6% warmup, 3 epochs, square-root inverse-frequency class weights in the loss (spam has 726 training rows), best epoch by class-balanced dev macro F1.
 - **transformers 5 gotcha:** `from_pretrained` now loads weights in the checkpoint's dtype; `dtype=torch.float32` must be explicit for training.
+
+## 2026-12-19 D1.5: Scores alongside labels, and a borderline eval set (approved by the user)
+
+- **Question from the user:** "instead of classification what about a spectrum?"
+- **Options:** keep 4 labels only; switch to continuous scores; **labels as the decision plus scores** (chosen).
+- **Why not scores only:** spam is a different axis from abuse (polite spam scores near zero on any toxicity scale). Only Civil Comments has continuous ground truth (Jigsaw and the spam sets are binary, HateXplain has 3 votes). Scores an LLM states for itself are poorly calibrated. And the brief's per-label F1 and CI gate, plus the frozen eval_v1, are label-based.
+- **What is added:**
+  1. Every pipeline reports per-axis scores with its label: `abuse` (0 to 1), `targeted` (0 to 1) and `spam` (0 to 1). Classifiers derive them from class probabilities (abuse = P(toxic) + P(harassment), targeted = P(harassment)). The LLM pipelines will be scored with a method chosen in Phase 2 (a verbalised score, or token log-probabilities if llama-server returns them).
+  2. **eval_scores_v1** (frozen, 800 Civil Comments posts): 600 from the 0.1 to 0.5 toxicity band that the label mapping drops (150 per 0.1 bin), plus 100 clear-ok and 100 clear-toxic anchors from the test split (not in eval_v1). Each row keeps the rater fractions. There are no near-duplicates of train, dev, test or eval_v1.
+  3. Metrics (`eval/scoring.py`): Spearman correlation with rater fraction (all rows and borderline only), anchor AUC, calibration (ECE and MAE against rater fraction), and the share of borderline posts given a confident score (< 0.05 or > 0.95).
+  4. The API will return the scores and map them to actions (allow, warn, hide, remove) with per-platform thresholds (Phase 4).
+- **Known limit:** Civil Comments fractions are coarse, because most posts had 4 to 10 raters, so scores cluster at 0.2, 0.25, 0.3 and so on. Spearman uses tie-aware ranks.
+- **First result:** TF-IDF ranks well (anchor AUC 0.965, Spearman 0.59) but is badly calibrated (ECE 0.35; clear-ok posts average 0.31), because it was trained on a mix that is 57% abusive. Calibrating on separate held-out rater data is planned for Phase 3.
