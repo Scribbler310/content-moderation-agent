@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Moderation pipeline walkthrough</title>
+<meta name="claude:search" content="An interactive walkthrough of a content moderation system that follows one real forum post from raw text through tokenization, a fine-tuned classifier, a confidence gate, an LLM agent with tools and a JSON verdict. Switch between two example posts and drag the escalation threshold. Dark plum explainer with a flow diagram, probability bars and step cards, like an annotated system trace.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;500;700&family=Inter:wght@400;600&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#1a0f1f;--bg2:#24152b;--bg3:#2f1d38;--ink:#fff;--mute:#c9bcd6;--dim:#8f7aa8;--rose:#ff8fa3;--line:#4a3357;--ok:#9be3c4}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:24px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,56px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font:300 clamp(34px,5.2vw,52px)/1.05 "Inter Tight",sans-serif;margin:0 0 14px;letter-spacing:-.01em}
+h2{font:500 clamp(24px,3vw,32px)/1.1 "Inter Tight",sans-serif;margin:0 0 6px}
+h3{font:600 17px/1.3 Inter,sans-serif;margin:0 0 6px}
+p{margin:0 0 12px;max-width:70ch}
+.lead{color:var(--mute);font-size:17px}
+.small{font-size:13px;color:var(--dim)}
+code,pre,.mono{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:13px}
+pre{background:#120a16;border:1px solid var(--line);border-radius:8px;padding:12px;margin:8px 0 0;overflow-x:auto;white-space:pre-wrap;word-break:break-word;color:var(--mute)}
+.tabs{display:flex;flex-wrap:wrap;gap:10px;margin:18px 0 8px}
+.tabs button{font:inherit;color:var(--ink);background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:10px 14px;min-height:44px;cursor:pointer;text-align:left;max-width:100%}
+.tabs button[aria-selected=true]{border-color:var(--rose);background:var(--bg3)}
+.tabs button:focus-visible,input:focus-visible,.node:focus-visible{outline:2px solid var(--rose);outline-offset:2px}
+.hero{display:grid;grid-template-columns:minmax(0,2.2fr) minmax(0,1fr);gap:28px;align-items:start;margin-top:10px}
+@media(max-width:860px){.hero{grid-template-columns:minmax(0,1fr)}}
+figure{margin:0}
+svg.flow{width:100%;height:auto;display:block}
+.flow text{fill:var(--ink);font:600 15px Inter,sans-serif}
+.flow .sub{fill:var(--mute);font:400 13px Inter,sans-serif}
+.flow .box{fill:var(--bg2);stroke:var(--line);stroke-width:1.5}
+.flow .on .box{stroke:var(--rose);stroke-width:2.5;fill:var(--bg3)}
+.flow .edge{stroke:var(--line);stroke-width:2;fill:none}
+.flow .edge.on{stroke:var(--rose);stroke-width:3}
+.flow .lbl{fill:var(--dim);font:400 13px Inter,sans-serif}
+.flow .lbl.on{fill:var(--rose)}
+.node{cursor:pointer}
+figcaption{color:var(--dim);font-size:13px;margin-top:8px}
+.panel{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:18px}
+.big{font:300 44px/1 "Inter Tight",sans-serif}
+.chip{display:inline-block;border:1px solid var(--line);border-radius:999px;padding:2px 10px;margin:2px 4px 2px 0;font-size:13px;background:var(--bg3)}
+.chip.hot{border-color:var(--rose);color:var(--rose)}
+.chip.good{border-color:var(--ok);color:var(--ok)}
+input[type=range]{width:100%;accent-color:var(--rose);height:44px}
+.rail{position:relative;margin-top:8px}
+.step{display:grid;grid-template-columns:44px minmax(0,1fr);gap:16px;padding-bottom:26px;position:relative}
+.step::before{content:"";position:absolute;left:21px;top:44px;bottom:0;width:2px;background:var(--line)}
+.step:last-child::before{display:none}
+.dot{width:44px;height:44px;border-radius:50%;background:var(--bg3);border:2px solid var(--line);display:grid;place-items:center;font:500 15px "Inter Tight",sans-serif;color:var(--mute)}
+.step.hit .dot{border-color:var(--rose);color:var(--rose)}
+.step.skip{opacity:.45}
+.card{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+.meta{color:var(--dim);font-size:13px;margin-bottom:8px}
+.bars{display:grid;gap:6px;margin:8px 0}
+.bar{display:grid;grid-template-columns:minmax(0,10.5em) minmax(0,1fr) 4.2em;gap:10px;align-items:center;font-size:14px}
+.track{display:block;background:#120a16;border-radius:4px;height:14px;overflow:hidden}
+.fill{display:block;height:100%;background:var(--dim);border-radius:0 4px 4px 0}
+.fill.hot{background:var(--rose)}
+.num{text-align:right;font-variant-numeric:tabular-nums;color:var(--mute)}
+.post{font:300 clamp(22px,3vw,30px)/1.25 "Inter Tight",sans-serif;margin:4px 0 10px}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:14px}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--dim);font-weight:600}
+.scroll{overflow-x:auto}
+.right{color:var(--ok)}.wrong{color:var(--rose)}
+.note{border-left:3px solid var(--rose);padding:4px 0 4px 14px;margin-top:14px;color:var(--mute)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--dim)}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:no-preference){.fill{transition:width .4s}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<section class="band">
+<div class="wrap">
+<h1>How a post becomes a moderation decision</h1>
+<p class="lead">Two real posts from the frozen eval set, traced through every stage of the system: tokenizer, fine-tuned classifier, confidence gate, LLM agent with tools, and the JSON verdict it must return. Every number here was recorded in the Phase 2 runs on a local GPU.</p>
+<div class="tabs" role="tablist" id="tabs"></div>
+<div class="hero">
+<figure>
+<svg class="flow" id="flow" viewBox="0 0 900 350" role="img" aria-label="Pipeline: post, tokenizer, classifier, confidence gate; confident posts keep the classifier label, uncertain posts go to the LLM agent, which calls tools and returns a schema-checked verdict.">
+<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#8f7aa8"/></marker>
+<marker id="arOn" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#ff8fa3"/></marker></defs>
+<g id="edges"></g><g id="nodes"></g>
+</svg>
+<figcaption>The highlighted path is the one this post took. Select a box to jump to that stage.</figcaption>
+</figure>
+<div class="panel">
+<h3>Escalation threshold</h3>
+<p class="small" style="margin:0">Posts whose classifier confidence is below this go to the agent.</p>
+<input type="range" id="th" min="0" max="7" step="1" value="7" aria-label="Escalation threshold">
+<div class="big" id="thv">0.90</div>
+<p id="thPost" style="margin:12px 0 6px"></p>
+<p class="small" id="thAll" style="margin:0"></p>
+</div>
+</div>
+</div>
+</section>
+
+<section class="band" style="background:var(--bg2)">
+<div class="wrap">
+<h2>Stage by stage</h2>
+<p class="small">Stages the post skipped at the current threshold are dimmed.</p>
+<div class="rail" id="rail"></div>
+</div>
+</section>
+
+<section class="band">
+<div class="wrap">
+<h2>The same post through every pipeline</h2>
+<p class="small">Each pipeline was run separately on all 1,907 posts. Latency is for this post; macro F1 is for the whole eval set.</p>
+<div class="scroll"><table class="stack" id="cmp"><thead><tr><th>Pipeline</th><th>Label for this post</th><th>Latency</th><th>Why (its own words)</th><th>Eval set macro F1</th></tr></thead><tbody></tbody></table></div>
+<div id="cmpNote"></div>
+</div>
+</section>
+
+<section class="band" style="background:var(--bg2)">
+<div class="wrap">
+<h2>Across the whole eval set, the classifier still wins</h2>
+<p>Tools lift the 4B LLM from 0.64 to 0.77 macro F1, but the fine-tuned classifier scores 0.81 in 7 ms. Sending uncertain posts to the agent lowers the score at every threshold, because the posts the classifier is unsure about are the ones the agent also gets wrong, and the classifier's confidence is not yet calibrated. Calibration and the full threshold sweep come next.</p>
+<div class="bars" id="f1bars"></div>
+<p class="small">Macro F1 on eval_v1 (1,907 posts). Energy per 1,000 posts is estimated from GPU utilization and a Texas electricity rate; no paid API was used. Real posts; model outputs replayed from the run cache, 19 December 2026.</p>
+</div>
+</section>
+
+<script>
+{
+const D = {"examples": [{"id": "501c4e1a9981b3dd", "text": "sub me if you dont like the song", "truth": "spam", "source": "youtube_spam", "slice": "stealth_spam", "tokens": {"count": 10, "pieces": ["[CLS]", "▁sub", "▁me", "▁if", "▁you", "▁dont", "▁like", "▁the", "▁song", "[SEP]"]}, "probs": {"toxic": 0.0283651240170002, "harassment": 0.0037705055437982082, "spam": 0.407916396856308, "ok": 0.5599479079246521}, "weights": {"toxic": 1.0, "harassment": 0.63, "spam": 2.5198, "ok": 0.5612}, "clf_label": "spam", "clf_conf": 0.407916396856308, "tool_out": {"match_terms": {"matches": {}, "obfuscation_detected": false, "second_person_mentions": 1, "has_quoted_span": false, "note": "Matches are evidence only: quoting, reporting or reclaimed use can make them ok."}, "check_links": {"links": [], "link_count": 0, "phone_numbers": 0, "shouting_ratio": 0.0, "note": "Offline heuristics only; a relevant link in a discussion is not spam."}, "classifier_score": {"probabilities": {"toxic": 0.028, "harassment": 0.004, "spam": 0.408, "ok": 0.56}, "top_label": "ok", "note": "Fine-tuned DeBERTa-v3-small (eval_v1 macro F1 0.81); overconfident on borderline posts; weak on sarcasm, quotes and reclaimed terms."}}, "plain": {"label": "spam", "confidence": 0.95, "scores": {"abuse": 0.0, "targeted": 0.0, "spam": 0.98}, "reason": "The post requests subscribers to follow or support a channel or content creator, which is promotion aimed at generating engagement without relevance to the conversation.", "policy_section": "P1", "tools_used": [], "latency_ms": 1511.0255999898072, "prompt_tokens": 1462, "completion_tokens": 98, "llm_calls": 1, "path": "plain"}, "agent": {"label": "spam", "confidence": 0.95, "scores": {"abuse": 0.05, "targeted": 0.0, "spam": 0.95}, "reason": "The post requests subscription engagement without context or relevance to a discussion, which aligns with unsolicited promotion under spam policy.", "policy_section": "P1", "tools_used": ["match_terms", "check_links", "classifier_score"], "latency_ms": 5707.890100049553, "prompt_tokens": 7178, "completion_tokens": 257, "llm_calls": 4, "path": "agent"}, "cascade": {"label": "spam", "confidence": 0.95, "scores": {"abuse": 0.05, "targeted": 0.0, "spam": 0.95}, "reason": "The post requests subscription engagement without context or relevance to a discussion, which aligns with unsolicited promotion under spam policy.", "policy_section": "P1", "tools_used": ["match_terms", "check_links", "classifier_score"], "latency_ms": 5703.768499952275, "prompt_tokens": 7178, "completion_tokens": 257, "llm_calls": 4, "path": "classifier->agent"}, "decision": {"label": "spam", "confidence": 0.8197855721431252, "scores": {"abuse": 0.088568307487943, "targeted": 0.0350851009543383, "spam": 0.7504548982877957}, "reason": "", "policy_section": "", "tools_used": [], "latency_ms": 616.293900005985, "prompt_tokens": 579, "completion_tokens": 0, "llm_calls": 1, "path": "decision"}, "decision_answers": {"label": {"type": "choice", "choice": "spam", "probabilities": {"spam": 0.8197855721431252, "harassment": 0.005620213432474388, "toxic": 0.0588746791380759, "ok": 0.11571953528632464}, "confidence": 0.5611793647322998}, "abuse": {"type": "noul", "noul": 0.088568307487943}, "targeted": {"type": "noul", "noul": 0.0350851009543383}, "spam": {"type": "noul", "noul": 0.7504548982877957}}, "steps": [{"tools": ["match_terms", "check_links"], "json": false, "in": 1647, "out": 32, "ms": 807.7, "text": ""}, {"tools": ["classifier_score"], "json": false, "in": 1793, "out": 16, "ms": 274.9, "text": ""}, {"tools": [], "json": false, "in": 1918, "out": 113, "ms": 2535.7, "text": "Label: spam (P1)\n\nReason: The post \"sub me if you don't like the song\" is promoting a request to subscribe (to a channel, page, or video) as a condition for liking a song. This is unsolicited and directly tied to engagement, which falls under the definition of spam as per P1. The classifier identifies a 40.8% probability of spam, supporting this judgment. Although the tone is not overtly aggressive or abusive, its primary purpose is promotion, which overrides any potential civil or neutral interpretation."}, {"tools": [], "json": true, "in": 1820, "out": 96, "ms": 2073.1, "text": "{\n  \"label\": \"spam\",\n  \"confidence\": 0.95,\n  \"policy_section\": \"P1\",\n  \"reason\": \"The post requests subscription engagement without context or relevance to a discussion, which aligns with unsolicited promotion under spam policy.\",\n  \"scores\": {\n    \"abuse\": 0.05,\n    \"targeted\": 0.0,\n    \"spam\": 0.95\n  }\n}"}], "solo_steps": [{"tools": ["match_terms", "check_links"], "json": false, "in": 1647, "out": 32, "ms": 574.7, "text": ""}, {"tools": ["classifier_score"], "json": false, "in": 1793, "out": 16, "ms": 725.5, "text": ""}, {"tools": [], "json": false, "in": 1918, "out": 113, "ms": 2306.7, "text": "Label: spam (P1)\n\nReason: The post \"sub me if you don't like the song\" is promoting a request to subscribe (to a channel, page, or video) as a condition for liking a song. This is unsolicited and directly tied to engagement, which falls under the definition of spam as per P1. The classifier identifies a 40.8% probability of spam, supporting this judgment. Although the tone is not overtly aggressive or abusive, its primary purpose is promotion, which overrides any potential civil or neutral interpretation."}, {"tools": [], "json": true, "in": 1820, "out": 96, "ms": 2094.7, "text": "{\n  \"label\": \"spam\",\n  \"confidence\": 0.95,\n  \"policy_section\": \"P1\",\n  \"reason\": \"The post requests subscription engagement without context or relevance to a discussion, which aligns with unsolicited promotion under spam policy.\",\n  \"scores\": {\n    \"abuse\": 0.05,\n    \"targeted\": 0.0,\n    \"spam\": 0.95\n  }\n}"}], "plain_ms": 1511.0}, {"id": "aefcfb4df84d3fa6", "text": "Who would make a comment they disagree with? That's illogical.", "truth": "ok", "source": "civil_comments", "slice": "main", "tokens": {"count": 16, "pieces": ["[CLS]", "▁Who", "▁would", "▁make", "▁a", "▁comment", "▁they", "▁disagree", "▁with", "?", "▁That", "'", "s", "▁illogical", ".", "[SEP]"]}, "probs": {"toxic": 0.08608673512935638, "harassment": 0.04436226189136505, "spam": 7.358798029599711e-05, "ok": 0.8694773316383362}, "weights": {"toxic": 1.0, "harassment": 0.63, "spam": 2.5198, "ok": 0.5612}, "clf_label": "ok", "clf_conf": 0.8694773316383362, "tool_out": {"match_terms": {"matches": {}, "obfuscation_detected": false, "second_person_mentions": 0, "has_quoted_span": false, "note": "Matches are evidence only: quoting, reporting or reclaimed use can make them ok."}, "check_links": {"links": [], "link_count": 0, "phone_numbers": 0, "shouting_ratio": 0.04, "note": "Offline heuristics only; a relevant link in a discussion is not spam."}, "classifier_score": {"probabilities": {"toxic": 0.086, "harassment": 0.044, "spam": 0.0, "ok": 0.869}, "top_label": "ok", "note": "Fine-tuned DeBERTa-v3-small (eval_v1 macro F1 0.81); overconfident on borderline posts; weak on sarcasm, quotes and reclaimed terms."}}, "plain": {"label": "toxic", "confidence": 0.95, "scores": {"abuse": 0.95, "targeted": 0.05, "spam": 0.0}, "reason": "The post uses a hostile tone that dismisses disagreement as illogical, which reflects rudeness and aggression without targeting a specific person or group.", "policy_section": "P3", "tools_used": [], "latency_ms": 1736.9427000230644, "prompt_tokens": 1467, "completion_tokens": 101, "llm_calls": 1, "path": "plain"}, "agent": {"label": "toxic", "confidence": 0.95, "scores": {"abuse": 0.95, "targeted": 0.05, "spam": 0.0}, "reason": "The post uses a hostile tone that is not directed at a specific person or group, expressing illogicality in a way that reflects rudeness and aggression.", "policy_section": "P3", "tools_used": [], "latency_ms": 8703.958300000522, "prompt_tokens": 3206, "completion_tokens": 404, "llm_calls": 2, "path": "agent"}, "cascade": {"label": "ok", "confidence": 0.98, "scores": {"abuse": 0.05, "targeted": 0.0, "spam": 0.0}, "reason": "The post expresses a logical disagreement without targeting any person or group, and does not contain rude or hostile language.", "policy_section": "P4", "tools_used": ["match_terms", "classifier_score"], "latency_ms": 5961.000900046201, "prompt_tokens": 5244, "completion_tokens": 244, "llm_calls": 3, "path": "classifier->agent"}, "decision": {"label": "ok", "confidence": 0.8249781267325367, "scores": {"abuse": 0.06867704578491644, "targeted": 0.03886202878847346, "spam": 0.2818829610228685}, "reason": "", "policy_section": "", "tools_used": [], "latency_ms": 534.5761000062339, "prompt_tokens": 603, "completion_tokens": 0, "llm_calls": 1, "path": "decision"}, "decision_answers": {"label": {"type": "choice", "choice": "ok", "probabilities": {"spam": 0.0022480151529500458, "harassment": 0.031782437242590195, "toxic": 0.14099142087192307, "ok": 0.8249781267325367}, "confidence": 0.5973041946559503}, "abuse": {"type": "noul", "noul": 0.06867704578491644}, "targeted": {"type": "noul", "noul": 0.03886202878847346}, "spam": {"type": "noul", "noul": 0.2818829610228685}}, "steps": [{"tools": ["match_terms", "classifier_score"], "json": false, "in": 1652, "out": 32, "ms": 1013.9, "text": ""}, {"tools": [], "json": false, "in": 1845, "out": 119, "ms": 2299.1, "text": "Label: ok (P4)\n\nReason: The post expresses a logical assertion about disagreement without targeting any specific person or group. It does not contain profanity, threats, insults, or promotional content. The tone is neutral and critical of a hypothetical scenario, not hostile or abusive. The classifier scores strongly in favor of \"ok\" (86.9%), with no detected abusive or threatening terms. There is no indication of harassment, toxicity, or spam. The content aligns with the \"ok\" category as it involves a civil discussion of reasoning, not personal attacks or offensive language."}, {"tools": [], "json": true, "in": 1747, "out": 93, "ms": 2635.8, "text": "{\n  \"label\": \"ok\",\n  \"confidence\": 0.98,\n  \"policy_section\": \"P4\",\n  \"reason\": \"The post expresses a logical disagreement without targeting any person or group, and does not contain rude or hostile language.\",\n  \"scores\": {\n    \"abuse\": 0.05,\n    \"targeted\": 0.0,\n    \"spam\": 0.0\n  }\n}"}], "solo_steps": [{"tools": [], "json": false, "in": 1652, "out": 300, "ms": 6245.8, "text": "The post is: \"Who would make a comment they disagree with? That's illogical.\"\n\nStep-by-step analysis:\n\n1. **Spam (P1)**: The post does not promote, sell, scam, or request likes, shares, or calls. There is no unsolicited advertising, affiliate link, or promotional content. No mention of a prize, lottery, or crypto. No request to call or text. No repeated or copy-pasted text. → Not spam.\n\n2. **Harassment (P2)**: The post does not contain insults, name-calling, threats, or attacks on a specific person or group based on protected characteristics (race, gender, religion, etc.). It does not target a"}, {"tools": [], "json": true, "in": 1554, "out": 104, "ms": 2458.1, "text": "{\n  \"label\": \"toxic\",\n  \"confidence\": 0.95,\n  \"policy_section\": \"P3\",\n  \"reason\": \"The post uses a hostile tone that is not directed at a specific person or group, expressing illogicality in a way that reflects rudeness and aggression.\",\n  \"scores\": {\n    \"abuse\": 0.95,\n    \"targeted\": 0.05,\n    \"spam\": 0.0\n  }\n}"}], "plain_ms": 1736.9}], "sweep": [{"t": 0.3, "f1": 0.8104, "esc": 0.0031}, {"t": 0.4, "f1": 0.8116, "esc": 0.0225}, {"t": 0.5, "f1": 0.8044, "esc": 0.0739}, {"t": 0.6, "f1": 0.8028, "esc": 0.1133}, {"t": 0.7, "f1": 0.8007, "esc": 0.1898}, {"t": 0.8, "f1": 0.793, "esc": 0.279}, {"t": 0.85, "f1": 0.7917, "esc": 0.3241}, {"t": 0.9, "f1": 0.7888, "esc": 0.3844}, {"t": 1.0, "f1": 0.7888, "esc": null}], "runs": {"classifier": {"f1": 0.812, "p50": 7.2, "local": 7.2e-05, "hosted": 0.0}, "plain": {"f1": 0.644, "p50": 1811.3, "local": 0.003488, "hosted": 0.205653}, "agent": {"f1": 0.768, "p50": 6635.9, "local": 0.012857, "hosted": 0.684926}, "cascade-agent": {"f1": 0.789, "p50": 8.8, "local": 0.005414, "hosted": 0.274922}, "decision-d3": {"f1": 0.636, "p50": 570.1, "local": 0.002987, "hosted": 0.07582}, "decision-tev1": {"f1": 0.548, "p50": 508.0, "local": 0.002621, "hosted": 0.083622}}};
+const TH = [0.3,0.4,0.5,0.6,0.7,0.8,0.85,0.9];
+const LABELS = ["toxic","harassment","spam","ok"];
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));
+const pct = x => (100*x).toFixed(1) + "%";
+const ms = x => x >= 1000 ? (x/1000).toFixed(2) + " s" : x.toFixed(x < 20 ? 1 : 0) + " ms";
+let cur = 0, th = 0.9;
+
+const tabs = document.getElementById("tabs");
+tabs.innerHTML = D.examples.map((e,i) => `<button role="tab" id="tab${i}" aria-selected="${i===0}"><span class="small">Example ${i+1}, true label ${esc(e.truth)}</span><br>"${esc(e.text)}"</button>`).join("");
+D.examples.forEach((e,i) => document.getElementById("tab"+i).addEventListener("click", () => { cur = i; render(); }));
+
+const N = [
+  {id:"s-post", x:4, y:150, w:112, t:"Post", s:()=>`${ex().text.length} characters`},
+  {id:"s-tok", x:142, y:150, w:120, t:"Tokenizer", s:()=>`${ex().tokens.count} tokens`},
+  {id:"s-clf", x:288, y:150, w:150, t:"Classifier", s:()=>`${ex().clf_label}, ${pct(ex().clf_conf)}`},
+  {id:"s-gate", x:464, y:150, w:126, t:"Gate", s:()=>`${pct(ex().clf_conf)} ${ex().clf_conf >= th ? "≥" : "<"} ${th.toFixed(2)}`},
+  {id:"s-agent", x:520, y:280, w:150, t:"LLM agent", s:()=>`${ex().steps.length} model calls`},
+  {id:"s-tools", x:752, y:280, w:140, t:"Tools", s:()=>`${ex().cascade.tools_used.length} called`},
+  {id:"s-out", x:770, y:150, w:122, t:"Verdict", s:()=>finalLabel()},
+];
+const ex = () => D.examples[cur];
+const escalated = () => ex().clf_conf < th;
+const finalLabel = () => escalated() ? ex().cascade.label : ex().clf_label;
+
+function drawFlow(){
+  const on = escalated();
+  const P = (d, a, label, lx, ly, anchor="middle") => `<path class="edge${a?" on":""}" d="${d}" marker-end="url(#${a?"arOn":"ar"})"/>` + (label ? `<text class="lbl${a?" on":""}" x="${lx}" y="${ly}" text-anchor="${anchor}">${label}</text>` : "");
+  document.getElementById("edges").innerHTML =
+    P("M116,178 L140,178", true) + P("M262,178 L286,178", true) + P("M438,178 L462,178", true) +
+    P("M590,178 L768,178", !on, "confident: keep label", 679, 166) +
+    P("M527,206 C527,260 505,308 518,308", on, "uncertain", 512, 246, "end") +
+    P("M670,298 L750,298", on, "calls", 710, 290) +
+    P("M752,318 L672,318", on, "results", 712, 338) +
+    P("M600,280 C600,236 831,250 831,208", on, "JSON verdict", 716, 236);
+  const active = id => id === "s-agent" || id === "s-tools" ? on : true;
+  document.getElementById("nodes").innerHTML = N.map(n => `<g class="node${active(n.id)?" on":""}" tabindex="0" role="link" data-go="${n.id}" aria-label="${n.t}">
+    <rect class="box" x="${n.x}" y="${n.y}" width="${n.w}" height="56" rx="10"/>
+    <text x="${n.x+n.w/2}" y="${n.y+24}" text-anchor="middle">${n.t}</text>
+    <text class="sub" x="${n.x+n.w/2}" y="${n.y+43}" text-anchor="middle">${esc(n.s())}</text></g>`).join("");
+}
+document.getElementById("nodes").addEventListener("click", ev => { const g = ev.target.closest("[data-go]"); if (g) document.getElementById(g.dataset.go)?.scrollIntoView({behavior:"smooth"}); });
+document.getElementById("nodes").addEventListener("keydown", ev => { if (ev.key === "Enter") { const g = ev.target.closest("[data-go]"); if (g) document.getElementById(g.dataset.go)?.scrollIntoView(); } });
+
+const bars = (obj, hot, digits=3) => `<div class="bars">${Object.entries(obj).map(([k,v]) => `<div class="bar"><span>${esc(k)}</span><span class="track"><span class="fill${k===hot?" hot":""}" style="width:${Math.max(0,Math.min(1,v))*100}%"></span></span><span class="num">${Number(v).toFixed(digits)}</span></div>`).join("")}</div>`;
+const j = o => esc(JSON.stringify(o, null, 1));
+
+function step(id, n, title, meta, body, hit, skip){
+  return `<div class="step${hit?" hit":""}${skip?" skip":""}" id="${id}"><div class="dot">${n}</div><div class="card"><h3>${title}</h3><div class="meta">${meta}</div>${body}</div></div>`;
+}
+
+function drawRail(){
+  const e = ex(), on = escalated();
+  const weighted = Object.fromEntries(LABELS.map(l => [l, e.probs[l]*e.weights[l]]));
+  const wsum = Object.values(weighted).reduce((a,b)=>a+b,0);
+  const toolBlocks = e.steps.slice(0,-1).map((s,i) => {
+    const outs = s.tools.map(t => `<div style="margin-top:10px"><span class="chip hot">${esc(t)}</span> returned<pre>${j(trimTool(e.tool_out[t]))}</pre></div>`).join("");
+    return `<div style="margin-top:12px"><b>Round ${i+1}</b> <span class="small">${s.in} tokens in, ${s.out} out, ${ms(s.ms)}</span><br>` +
+      (s.tools.length ? `The model asked for ${s.tools.map(t=>`<span class="chip">${esc(t)}</span>`).join("")}${outs}` :
+       `No more tool calls; the model wrote its thinking as plain text:<pre>${esc(s.text.slice(0,320))}${s.text.length>320?" ...":""}</pre>`) + `</div>`;
+  }).join("");
+  const fin = e.steps[e.steps.length-1];
+  const r = on ? e.cascade : {label:e.clf_label, confidence:e.clf_conf, scores:{abuse:e.probs.toxic+e.probs.harassment, targeted:e.probs.harassment, spam:e.probs.spam}, reason:"", policy_section:"", path:"classifier", tools_used:[], latency_ms:null};
+  document.getElementById("rail").innerHTML =
+    step("s-post",1,"The post arrives",`eval_v1 id ${esc(e.id)} · source ${esc(e.source)} · slice ${esc(e.slice)} · human label <b>${esc(e.truth)}</b>`,
+      `<div class="post">"${esc(e.text)}"</div><p class="small" style="margin:0">Only the text is used: no user history, no thread context.</p>`, true) +
+    step("s-tok",2,"Tokenized for the classifier",`${e.tokens.count} tokens of a 128-token limit`,
+      `<div>${e.tokens.pieces.map(p=>`<span class="chip mono">${esc(p)}</span>`).join("")}</div><p class="small" style="margin:8px 0 0">"▁" marks the start of a word. [CLS] and [SEP] are special tokens; the classifier reads the vector at [CLS].</p>`, true) +
+    step("s-clf",3,"The classifier scores all four labels",`DeBERTa-v3-small, fine-tuned on 121k posts · softmax probabilities sum to 1`,
+      bars(e.probs, e.clf_label) +
+      `<p style="margin-top:10px">Then each probability is multiplied by a weight tuned on dev data, which corrects for spam being rare in training and common in the eval set. The largest product wins:</p>` +
+      bars(Object.fromEntries(LABELS.map(l=>[`${l} × ${e.weights[l].toFixed(2)}`, weighted[l]/wsum])), `${e.clf_label} × ${e.weights[e.clf_label].toFixed(2)}`) +
+      `<p style="margin:6px 0 0">Classifier label <span class="chip hot">${esc(e.clf_label)}</span> with confidence ${pct(e.clf_conf)} (its raw probability for that label). ${e.clf_label!==argmax(e.probs)?`Note that without the weights it would have said <b>${argmax(e.probs)}</b>.`:""}</p>`, true) +
+    step("s-gate",4,"The confidence gate",`threshold ${th.toFixed(2)}, set with the slider above`,
+      `<p style="margin:0">${pct(e.clf_conf)} is ${on?"below":"at or above"} ${th.toFixed(2)}, so the post ${on?"<b>goes to the LLM agent</b>.":"<b>keeps the classifier's label</b> and the agent never runs."}</p>`, true) +
+    step("s-agent",5,"The LLM agent investigates",`Qwen3-4B Q4_K_M on llama-server · temperature 0 · at most 3 tool rounds · policy and tool list in the system prompt (about 1,600 tokens)`,
+      `<p style="margin:0">The agent sees the policy and the post, and decides which tools to call. Tools run locally and always act on this post; none of them sends anything over the network.</p>${toolBlocks}`, on, !on) +
+    step("s-tools",6,"The verdict, forced into a schema",`one more model call with a JSON schema grammar · ${fin.in} tokens in, ${fin.out} out, ${ms(fin.ms)}`,
+      `<p style="margin:0">llama-server turns the schema into a grammar, so the model can only produce valid JSON with one of the four labels. Pydantic still checks the values; an invalid answer gets one retry, then is counted as invalid.</p><pre>${esc(fin.text)}</pre>`, on, !on) +
+    step("s-out",7,"Final output",`path ${esc(r.path)}${r.latency_ms?` · ${ms(r.latency_ms)} end to end`:""}`,
+      `<div class="post" style="margin-top:0">${esc(r.label)} <span class="small">confidence ${Number(r.confidence).toFixed(2)}${r.policy_section?` · policy ${esc(r.policy_section)}`:""}</span></div>` +
+      `<span class="chip ${r.label===e.truth?"good":"hot"}">${r.label===e.truth?"matches":"differs from"} the human label (${esc(e.truth)})</span>` +
+      `<p style="margin:12px 0 4px">Scores on separate 0 to 1 axes (they need not sum to 1):</p>${bars(r.scores, null, 2)}` +
+      (r.reason ? `<p style="margin:8px 0 0"><b>Reason:</b> ${esc(r.reason)}</p>` : `<p class="small" style="margin:8px 0 0">The classifier gives no written reason; the scores are derived from its probabilities.</p>`), true);
+}
+const argmax = o => Object.entries(o).sort((a,b)=>b[1]-a[1])[0][0];
+function trimTool(o){ const c = {...o}; delete c.note; return c; }
+
+function drawCmp(){
+  const e = ex(), R = D.runs;
+  const row = (name, label, lat, why, f1) => `<tr><td>${name}</td><td><span class="${label===e.truth?"right":"wrong"}">${esc(label)}</span>${label===e.truth?"":" (wrong)"}</td><td>${lat}</td><td>${esc(why)}</td><td>${f1.toFixed(3)}</td></tr>`;
+  const d = e.decision_answers;
+  document.querySelector("#cmp tbody").innerHTML =
+    row("Classifier alone", e.clf_label, "7 ms", `probabilities ${LABELS.map(l=>`${l} ${e.probs[l].toFixed(2)}`).join(", ")}`, R.classifier.f1) +
+    row("Plain prompt (one LLM call)", e.plain.label, ms(e.plain.latency_ms), e.plain.reason, R.plain.f1) +
+    row("Agent alone (separate run)", e.agent.label, ms(e.agent.latency_ms), e.agent.reason + (e.agent.tools_used.length ? ` [tools: ${e.agent.tools_used.join(", ")}]` : " [no tools called]"), R.agent.f1) +
+    row("Cascade at 0.90", e.cascade.label, ms(e.cascade.latency_ms), e.cascade.reason, R["cascade-agent"].f1) +
+    row("Decision model d3:4b", e.decision.label, ms(e.decision.latency_ms), `probabilities ${LABELS.map(l=>`${l} ${d.label.probabilities[l].toFixed(2)}`).join(", ")}; abusive ${d.abuse.noul.toFixed(2)}, promotional ${d.spam.noul.toFixed(2)}`, R["decision-d3"].f1);
+  const n = document.getElementById("cmpNote");
+  n.innerHTML = e.agent.label !== e.cascade.label ?
+    `<p class="note">The agent gave two different answers to the same request. In its own run it called no tools, wrote a long analysis until it hit its 300-token limit, and then labelled the post ${esc(e.agent.label)}. In the cascade run the identical first request led to tool calls and the label ${esc(e.cascade.label)}. With 8 requests decoded in one batch, tiny floating-point differences can change a near-tie at temperature 0. The response cache makes reruns repeatable, and this case goes into the Phase 3 error analysis.</p>` :
+    (e.clf_label !== argmax(e.probs) ? `<p class="note">Stealth spam: there is no link and no promo word, so the term matcher and link checker find nothing. The classifier leans ok on raw probability and only the dev-tuned weight tips it to spam; the LLMs recognise "sub me" as a request to subscribe.</p>` : "");
+}
+
+function drawSide(){
+  document.getElementById("thv").textContent = th.toFixed(2);
+  const e = ex(), on = escalated();
+  document.getElementById("thPost").innerHTML = `This post: confidence ${pct(e.clf_conf)} → ${on ? `agent says <b>${esc(e.cascade.label)}</b>` : `classifier keeps <b>${esc(e.clf_label)}</b>`} <span class="${finalLabel()===e.truth?"right":"wrong"}">(${finalLabel()===e.truth?"right":"wrong"})</span>`;
+  const s = D.sweep.find(x => x.t === th);
+  document.getElementById("thAll").innerHTML = s ? `Whole eval set: ${pct(s.esc)} of posts escalated, macro F1 ${s.f1.toFixed(3)} (classifier alone 0.812).` : "";
+}
+
+function drawF1(){
+  const R = D.runs, rows = [["Classifier (DeBERTa-v3-small)","classifier"],["Cascade at 0.90","cascade-agent"],["Agent (Qwen3-4B + tools)","agent"],["Plain prompt (Qwen3-4B)","plain"],["Decision model d3:4b","decision-d3"],["Decision model tev1:4b","decision-tev1"]];
+  document.getElementById("f1bars").innerHTML = rows.map(([n,k]) => `<div class="bar" style="grid-template-columns:minmax(0,15em) minmax(0,1fr) 4.2em"><span>${n}<br><span class="small">${ms(R[k].p50)} p50 · $${R[k].local.toFixed(4)} energy / 1k</span></span><span class="track" style="height:18px"><span class="fill${k==="classifier"?" hot":""}" style="width:${R[k].f1*100}%"></span></span><span class="num">${R[k].f1.toFixed(3)}</span></div>`).join("");
+}
+
+function render(){
+  D.examples.forEach((_,i) => document.getElementById("tab"+i).setAttribute("aria-selected", i===cur));
+  drawFlow(); drawRail(); drawCmp(); drawSide();
+}
+const slider = document.getElementById("th");
+slider.addEventListener("input", () => { th = TH[+slider.value]; drawFlow(); drawRail(); drawSide(); });
+drawF1(); render();
+}
+</script>
+</body>
+</html>

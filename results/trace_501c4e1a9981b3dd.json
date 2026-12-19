@@ -1,0 +1,447 @@
+{
+ "post": {
+  "id": "501c4e1a9981b3dd",
+  "text": "sub me if you dont like the song",
+  "label": "spam",
+  "source": "youtube_spam",
+  "slice": "stealth_spam"
+ },
+ "tokens": {
+  "count": 10,
+  "pieces": [
+   "[CLS]",
+   "▁sub",
+   "▁me",
+   "▁if",
+   "▁you",
+   "▁dont",
+   "▁like",
+   "▁the",
+   "▁song",
+   "[SEP]"
+  ]
+ },
+ "classifier": {
+  "probs": {
+   "toxic": 0.0283651240170002,
+   "harassment": 0.0037705055437982082,
+   "spam": 0.407916396856308,
+   "ok": 0.5599479079246521
+  },
+  "weights": {
+   "toxic": 1.0,
+   "harassment": 0.63,
+   "spam": 2.5198,
+   "ok": 0.5612
+  },
+  "label": "spam",
+  "confidence": 0.407916396856308,
+  "scores": {
+   "abuse": 0.03213562956079841,
+   "targeted": 0.0037705055437982082,
+   "spam": 0.407916396856308
+  }
+ },
+ "tools": {
+  "match_terms": {
+   "matches": {},
+   "obfuscation_detected": false,
+   "second_person_mentions": 1,
+   "has_quoted_span": false,
+   "note": "Matches are evidence only: quoting, reporting or reclaimed use can make them ok."
+  },
+  "check_links": {
+   "links": [],
+   "link_count": 0,
+   "phone_numbers": 0,
+   "shouting_ratio": 0.0,
+   "note": "Offline heuristics only; a relevant link in a discussion is not spam."
+  }
+ },
+ "plain": {
+  "system_prompt_chars": 6071,
+  "user_message": "Post to moderate:\n\"sub me if you dont like the song\"",
+  "result": {
+   "label": "spam",
+   "confidence": 0.95,
+   "scores": {
+    "abuse": 0.0,
+    "targeted": 0.0,
+    "spam": 0.98
+   },
+   "probs": null,
+   "reason": "The post requests subscribers to follow or support a channel or content creator, which is promotion aimed at generating engagement without relevance to the conversation.",
+   "policy_section": "P1",
+   "tools_used": [],
+   "path": "plain",
+   "latency_ms": 1511.0255999898072,
+   "prompt_tokens": 1462,
+   "completion_tokens": 98,
+   "llm_calls": 1,
+   "cache_hits": 1,
+   "retries": 0,
+   "invalid": false,
+   "error": ""
+  },
+  "steps": [
+   {
+    "kind": "chat",
+    "constrained_json": true,
+    "tools_offered": [],
+    "n_messages_in": 2,
+    "last_message_in": {
+     "role": "user",
+     "content": "Post to moderate:\n\"sub me if you dont like the song\""
+    },
+    "tool_calls": [],
+    "content": "{\n  \"label\": \"spam\",\n  \"confidence\": 0.95,\n  \"policy_section\": \"P1\",\n  \"reason\": \"The post requests subscribers to follow or support a channel or content creator, which is promotion aimed at generating engagement without relevance to the conversation.\",\n  \"scores\": {\n    \"abuse\": 0.0,\n    \"targeted\": 0.0,\n    \"spam\": 0.98\n  }\n}",
+    "usage": {
+     "completion_tokens": 98,
+     "prompt_tokens": 1462,
+     "total_tokens": 1560,
+     "prompt_tokens_details": {
+      "cached_tokens": 1447
+     }
+    },
+    "latency_ms": 1511.0,
+    "cache_hit": true
+   }
+  ]
+ },
+ "agent": {
+  "result": {
+   "label": "spam",
+   "confidence": 0.95,
+   "scores": {
+    "abuse": 0.05,
+    "targeted": 0.0,
+    "spam": 0.95
+   },
+   "probs": null,
+   "reason": "The post requests subscription engagement without context or relevance to a discussion, which aligns with unsolicited promotion under spam policy.",
+   "policy_section": "P1",
+   "tools_used": [
+    "match_terms",
+    "check_links",
+    "classifier_score"
+   ],
+   "path": "agent",
+   "latency_ms": 5707.890100049553,
+   "prompt_tokens": 7178,
+   "completion_tokens": 257,
+   "llm_calls": 4,
+   "cache_hits": 4,
+   "retries": 0,
+   "invalid": false,
+   "error": ""
+  },
+  "steps": [
+   {
+    "kind": "chat",
+    "constrained_json": false,
+    "tools_offered": [
+     "match_terms",
+     "check_links",
+     "classifier_score"
+    ],
+    "n_messages_in": 2,
+    "last_message_in": {
+     "role": "user",
+     "content": "Post to moderate:\n\"sub me if you dont like the song\""
+    },
+    "tool_calls": [
+     "match_terms",
+     "check_links"
+    ],
+    "content": "",
+    "usage": {
+     "completion_tokens": 32,
+     "prompt_tokens": 1647,
+     "total_tokens": 1679,
+     "prompt_tokens_details": {
+      "cached_tokens": 1633
+     }
+    },
+    "latency_ms": 574.7,
+    "cache_hit": true
+   },
+   {
+    "kind": "chat",
+    "constrained_json": false,
+    "tools_offered": [
+     "match_terms",
+     "check_links",
+     "classifier_score"
+    ],
+    "n_messages_in": 5,
+    "last_message_in": {
+     "role": "tool",
+     "content": "{\"links\": [], \"link_count\": 0, \"phone_numbers\": 0, \"shouting_ratio\": 0.0, \"note\": \"Offline heuristics only; a relevant link in a discussion is not spam.\"}"
+    },
+    "tool_calls": [
+     "classifier_score"
+    ],
+    "content": "",
+    "usage": {
+     "completion_tokens": 16,
+     "prompt_tokens": 1793,
+     "total_tokens": 1809,
+     "prompt_tokens_details": {
+      "cached_tokens": 1678
+     }
+    },
+    "latency_ms": 725.5,
+    "cache_hit": true
+   },
+   {
+    "kind": "chat",
+    "constrained_json": false,
+    "tools_offered": [
+     "match_terms",
+     "check_links",
+     "classifier_score"
+    ],
+    "n_messages_in": 7,
+    "last_message_in": {
+     "role": "tool",
+     "content": "{\"probabilities\": {\"toxic\": 0.028, \"harassment\": 0.004, \"spam\": 0.408, \"ok\": 0.56}, \"top_label\": \"ok\", \"note\": \"Fine-tuned DeBERTa-v3-small (eval_v1 macro F1 0.81); overconfident on borderline posts; weak on sarcasm, quotes and reclaimed terms.\"}"
+    },
+    "tool_calls": [],
+    "content": "Label: spam (P1)\n\nReason: The post \"sub me if you don't like the song\" is promoting a request to subscribe (to a channel, page, or video) as a condition for liking a song. This is unsolicited and directly tied to engagement, which falls under the definition of spam as per P1. The classifier identifies a 40.8% probability of spam, supporting this judgment. Although the tone is not overtly aggressive or abusive, its primary purpose is promotion, which overrides any potential civil or neutral interpretation.",
+    "usage": {
+     "completion_tokens": 113,
+     "prompt_tokens": 1918,
+     "total_tokens": 2031,
+     "prompt_tokens_details": {
+      "cached_tokens": 1808
+     }
+    },
+    "latency_ms": 2306.7,
+    "cache_hit": true
+   },
+   {
+    "kind": "chat",
+    "constrained_json": true,
+    "tools_offered": [],
+    "n_messages_in": 8,
+    "last_message_in": {
+     "role": "user",
+     "content": "Return only a JSON object with these fields:\n- label: one of toxic, harassment, spam, ok (the FIRST that applies in the order spam > harassment > toxic > ok)\n- confidence: 0 to 1, how sure you are of the label\n- policy_section: the policy section that decides it (P1 spam, P2 harassment, P3 toxic, P4"
+    },
+    "tool_calls": [],
+    "content": "{\n  \"label\": \"spam\",\n  \"confidence\": 0.95,\n  \"policy_section\": \"P1\",\n  \"reason\": \"The post requests subscription engagement without context or relevance to a discussion, which aligns with unsolicited promotion under spam policy.\",\n  \"scores\": {\n    \"abuse\": 0.05,\n    \"targeted\": 0.0,\n    \"spam\": 0.95\n  }\n}",
+    "usage": {
+     "completion_tokens": 96,
+     "prompt_tokens": 1820,
+     "total_tokens": 1916,
+     "prompt_tokens_details": {
+      "cached_tokens": 1367
+     }
+    },
+    "latency_ms": 2094.7,
+    "cache_hit": true
+   }
+  ]
+ },
+ "cascade": {
+  "threshold": 0.9,
+  "result": {
+   "label": "spam",
+   "confidence": 0.95,
+   "scores": {
+    "abuse": 0.05,
+    "targeted": 0.0,
+    "spam": 0.95
+   },
+   "probs": null,
+   "reason": "The post requests subscription engagement without context or relevance to a discussion, which aligns with unsolicited promotion under spam policy.",
+   "policy_section": "P1",
+   "tools_used": [
+    "match_terms",
+    "check_links",
+    "classifier_score"
+   ],
+   "path": "classifier->agent",
+   "latency_ms": 5703.768499952275,
+   "prompt_tokens": 7178,
+   "completion_tokens": 257,
+   "llm_calls": 4,
+   "cache_hits": 4,
+   "retries": 0,
+   "invalid": false,
+   "error": ""
+  },
+  "steps": [
+   {
+    "kind": "chat",
+    "constrained_json": false,
+    "tools_offered": [
+     "match_terms",
+     "check_links",
+     "classifier_score"
+    ],
+    "n_messages_in": 2,
+    "last_message_in": {
+     "role": "user",
+     "content": "Post to moderate:\n\"sub me if you dont like the song\""
+    },
+    "tool_calls": [
+     "match_terms",
+     "check_links"
+    ],
+    "content": "",
+    "usage": {
+     "completion_tokens": 32,
+     "prompt_tokens": 1647,
+     "total_tokens": 1679,
+     "prompt_tokens_details": {
+      "cached_tokens": 1633
+     }
+    },
+    "latency_ms": 807.7,
+    "cache_hit": true
+   },
+   {
+    "kind": "chat",
+    "constrained_json": false,
+    "tools_offered": [
+     "match_terms",
+     "check_links",
+     "classifier_score"
+    ],
+    "n_messages_in": 5,
+    "last_message_in": {
+     "role": "tool",
+     "content": "{\"links\": [], \"link_count\": 0, \"phone_numbers\": 0, \"shouting_ratio\": 0.0, \"note\": \"Offline heuristics only; a relevant link in a discussion is not spam.\"}"
+    },
+    "tool_calls": [
+     "classifier_score"
+    ],
+    "content": "",
+    "usage": {
+     "completion_tokens": 16,
+     "prompt_tokens": 1793,
+     "total_tokens": 1809,
+     "prompt_tokens_details": {
+      "cached_tokens": 1678
+     }
+    },
+    "latency_ms": 274.9,
+    "cache_hit": true
+   },
+   {
+    "kind": "chat",
+    "constrained_json": false,
+    "tools_offered": [
+     "match_terms",
+     "check_links",
+     "classifier_score"
+    ],
+    "n_messages_in": 7,
+    "last_message_in": {
+     "role": "tool",
+     "content": "{\"probabilities\": {\"toxic\": 0.028, \"harassment\": 0.004, \"spam\": 0.408, \"ok\": 0.56}, \"top_label\": \"ok\", \"note\": \"Fine-tuned DeBERTa-v3-small (eval_v1 macro F1 0.81); overconfident on borderline posts; weak on sarcasm, quotes and reclaimed terms.\"}"
+    },
+    "tool_calls": [],
+    "content": "Label: spam (P1)\n\nReason: The post \"sub me if you don't like the song\" is promoting a request to subscribe (to a channel, page, or video) as a condition for liking a song. This is unsolicited and directly tied to engagement, which falls under the definition of spam as per P1. The classifier identifies a 40.8% probability of spam, supporting this judgment. Although the tone is not overtly aggressive or abusive, its primary purpose is promotion, which overrides any potential civil or neutral interpretation.",
+    "usage": {
+     "completion_tokens": 113,
+     "prompt_tokens": 1918,
+     "total_tokens": 2031,
+     "prompt_tokens_details": {
+      "cached_tokens": 1808
+     }
+    },
+    "latency_ms": 2535.7,
+    "cache_hit": true
+   },
+   {
+    "kind": "chat",
+    "constrained_json": true,
+    "tools_offered": [],
+    "n_messages_in": 8,
+    "last_message_in": {
+     "role": "user",
+     "content": "Return only a JSON object with these fields:\n- label: one of toxic, harassment, spam, ok (the FIRST that applies in the order spam > harassment > toxic > ok)\n- confidence: 0 to 1, how sure you are of the label\n- policy_section: the policy section that decides it (P1 spam, P2 harassment, P3 toxic, P4"
+    },
+    "tool_calls": [],
+    "content": "{\n  \"label\": \"spam\",\n  \"confidence\": 0.95,\n  \"policy_section\": \"P1\",\n  \"reason\": \"The post requests subscription engagement without context or relevance to a discussion, which aligns with unsolicited promotion under spam policy.\",\n  \"scores\": {\n    \"abuse\": 0.05,\n    \"targeted\": 0.0,\n    \"spam\": 0.95\n  }\n}",
+    "usage": {
+     "completion_tokens": 96,
+     "prompt_tokens": 1820,
+     "total_tokens": 1916,
+     "prompt_tokens_details": {
+      "cached_tokens": 1367
+     }
+    },
+    "latency_ms": 2073.1,
+    "cache_hit": true
+   }
+  ]
+ },
+ "decision": {
+  "result": {
+   "label": "spam",
+   "confidence": 0.8197855721431252,
+   "scores": {
+    "abuse": 0.088568307487943,
+    "targeted": 0.0350851009543383,
+    "spam": 0.7504548982877957
+   },
+   "probs": {
+    "toxic": 0.0588746791380759,
+    "harassment": 0.005620213432474388,
+    "spam": 0.8197855721431252,
+    "ok": 0.11571953528632464
+   },
+   "reason": "",
+   "policy_section": "",
+   "tools_used": [],
+   "path": "decision",
+   "latency_ms": 616.293900005985,
+   "prompt_tokens": 579,
+   "completion_tokens": 0,
+   "llm_calls": 1,
+   "cache_hits": 1,
+   "retries": 0,
+   "invalid": false,
+   "error": ""
+  },
+  "steps": [
+   {
+    "kind": "systemone",
+    "answers": {
+     "label": {
+      "type": "choice",
+      "choice": "spam",
+      "probabilities": {
+       "spam": 0.8197855721431252,
+       "harassment": 0.005620213432474388,
+       "toxic": 0.0588746791380759,
+       "ok": 0.11571953528632464
+      },
+      "confidence": 0.5611793647322998
+     },
+     "abuse": {
+      "type": "noul",
+      "noul": 0.088568307487943
+     },
+     "targeted": {
+      "type": "noul",
+      "noul": 0.0350851009543383
+     },
+     "spam": {
+      "type": "noul",
+      "noul": 0.7504548982877957
+     }
+    },
+    "usage": {
+     "input_tokens": 579,
+     "output_tokens": 0
+    },
+    "latency_ms": 616.3,
+    "cache_hit": true
+   }
+  ]
+ }
+}
