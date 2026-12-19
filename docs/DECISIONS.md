@@ -1,0 +1,51 @@
+# Decisions
+
+A dated log of every choice: the options considered, the choice, and why. Entries marked PROPOSED wait for approval at the end of Phase 0.
+
+## 2026-12-19 D0.0: Repo location (decided)
+
+- **Choice:** `C:\Users\badit\projects\content-moderation-agent`, a separate git repo beside `llm-serving-bench`.
+- **Why:** the project prompt says to put the new repo in a subfolder of the folder Claude Code starts in, assuming that folder is the serving repo or its parent. Here Claude Code runs from `C:\Users\badit\OneDrive\Desktop\AI model`, which is neither, and a repo under OneDrive would sync venvs and datasets to the cloud. Putting it beside the serving repo is the "parent folder" case from the prompt's guide: the two repos stay separate, and the serving repo's git sees nothing, so no `.git/info/exclude` line is needed.
+- **Git identity:** the same repo-local GitHub noreply identity as the serving project (`Scribbler310`), so no personal email ends up in commits.
+
+## 2026-12-19 D0.1: LLM for the agent (PROPOSED)
+
+- **Primary: Qwen3-4B-Instruct-2507 Q4_K_M,** the serving project's chosen default. It is the same file, opened read-only from the serving repo's `models/gguf/`. Non-thinking (no hidden reasoning tokens), 168 tok/s for one request, and 9.2 GB of VRAM with 16 slots of 2,048 tokens. A moderation prompt (policy plus a few examples plus the post) is about 1,500 to 2,500 tokens, so the plan is 8 slots of 4,096 tokens with the same 32,768-token cache.
+- **7-9B alternative: Qwen3.5 9B Q4_K_M** (Ollama blob, read-only), already benchmarked in the serving project (99 tok/s for one request, 8.9 GB with 16 slots). It is a thinking model. For moderation its reasoning would be switched off (`chat_template_kwargs: {"enable_thinking": false}`) so the comparison measures model size rather than reasoning length. A thinking-on run can be one extra data point.
+- **Optional third:** Phi-4-mini 3.8B (MIT, a different family at the same size as the primary), to separate "size" from "model family". Run only if time allows.
+- **Excluded:** uncensored merges (their moderation behaviour is unpredictable), reasoning-only models (deepseek-r1: too many tokens per post), code models, and anything over about 12 GB (no room for KV cache).
+- **Structured output:** llama-server's `response_format: {"type": "json_schema", "json_schema": {...}}`, which llama.cpp turns into a grammar that constrains sampling, so the output always parses. Pydantic validates the fields afterwards. A raw GBNF grammar is the fallback if a schema feature is not supported. Temperature 0 and a fixed seed.
+- **Endpoint:** one environment variable, `LLM_BASE_URL`, default `http://127.0.0.1:8081/v1`. Port 8081 so it never clashes with the serving project's 8080.
+- **Gateway:** the serving project has no gateway yet (no key, no rate limit), so evals call llama-server directly. If a gateway exists later, evals should still go direct, because rate limits would distort latency numbers.
+- **How it starts:** `scripts/start-llm.ps1` in this repo runs the serving project's existing `vendor/rocm/llama-server.exe` with its ROCm libraries on PATH, read-only, and changes nothing in that repo.
+
+## 2026-12-19 D0.2: Datasets and label scheme (PROPOSED)
+
+- **Labels: single-label, with a precedence order: spam > harassment > toxic > ok.** Each post gets exactly one label, the first that applies.
+  - **spam:** unsolicited promotion, scams, phishing, link or follower bait, repetitive commercial content.
+  - **harassment:** abuse aimed at a person or group: insults at someone, threats, identity-based attacks, slurs used against people.
+  - **toxic:** rude, profane, obscene or hostile content that is not aimed at a specific person or group.
+  - **ok:** everything else, including heated but civil disagreement, profanity-free criticism, and identity terms in neutral use.
+- **Why single-label:** one confusion matrix, one routing decision per post for the cascade, and cost per post stays simple. Overlaps are rare (a toxic spam post is still spam, the label that drives the action), and the precedence rule makes the overlap explicit in POLICY.md instead of hiding it. Multi-label would double the eval and threshold work for little product value.
+- **Why spam first:** it is a different axis (intent to sell or scam), and the action differs (removal, account review). **Harassment before toxic:** targeting a person is the more severe harm.
+- **Sources and mapping** (details and counts go in DATA.md in Phase 1):
+  - **Civil Comments** (CC0): rater fractions. `threat`, `identity_attack` or `insult` >= 0.5 maps to harassment; otherwise `toxicity` >= 0.5 maps to toxic; `toxicity` < 0.1 maps to ok. The 0.1 to 0.5 band is dropped as ambiguous.
+  - **Jigsaw Toxic Comment** (public HF mirror, CC-BY-SA-3.0 text): `threat`, `insult` or `identity_hate` map to harassment; only `toxic`, `severe_toxic` or `obscene` map to toxic; no flag maps to ok.
+  - **HateXplain** (CC-BY-4.0): majority vote. `hatespeech` maps to harassment (it always has a target group), `offensive` maps to toxic, `normal` maps to ok. Its "identity term in a neutral sentence" posts feed the hard-cases slice.
+  - **Spam:** a public set of social-media comment spam (YouTube Spam Collection or similar, checked in Phase 1) as the main source, plus SMS Spam Collection. Known risk: SMS "ham" reads differently from forum posts, so a classifier could learn "SMS style" instead of "spam". Mitigation: use only the spam side of SMS, and take ok examples from the toxicity sets.
+- **Not used:** the Kaggle-only Jigsaw files (they need a sign-in; the public mirror is enough).
+
+## 2026-12-19 D0.3: Where to fine-tune the classifier (PROPOSED)
+
+- **Plan A, the GPU (timeboxed to about 3 hours):** a separate venv, `.venv-train` (Python 3.12), with AMD's `torch 2.15.0+rocm10.2.0` Windows wheel and the gfx1201 device package from `https://stable.repo.amd.com/rocm/whl-next/` (checked 2026-12-19). These are pip installs inside this repo, so no system change. AMD's Radeon Windows docs still say "No ML training support" for 7.2.1, and one issue reports BF16 divergence, so the first run is a sanity check: the same small fine-tune in FP32 on GPU and on CPU should reach about the same dev loss. Then try mixed precision (FP16) and keep it only if it matches.
+- **Plan B, CPU:** DistilBERT on a 20k to 30k training subset at a max length of 128 tokens. Roughly 1 to 2 hours per epoch on the 270K Plus, and enough for a solid baseline.
+- **Plan C, Kaggle free T4:** this repo would include a notebook that you run with your own Kaggle account; the trained weights come back as a download.
+- **Model:** DeBERTa-v3-small first (the strongest small encoder for classification in published comparisons), with DistilBERT as the fast, low-risk fallback. ModernBERT-base is a possible third if time allows. The final pick is by dev macro F1.
+- **VRAM schedule:** training and llama-server never run at the same time. Phase 1 trains with no server; from Phase 2 on, the classifier only runs inference, on CPU or GPU at under 1 GB next to llama-server.
+
+## 2026-12-19 D0.4: Eval set size (PROPOSED)
+
+- **eval_v1: about 2,000 posts.** About 450 per label from held-out test splits (balanced, so no label's metrics rest on a handful of examples), plus a hard-cases slice of about 200: sarcasm, quoted abuse, reclaimed terms, identity terms in neutral sentences, spam that reads like normal text, and obfuscated words. Each hard case is tagged with its slice.
+- **Why 2,000:** with 450 examples per label, a per-label F1 has a 95% bootstrap interval of roughly +/-3 points, enough to see real differences between pipelines. A full LLM run over 2,000 posts takes minutes rather than hours at the measured serving speed (about 10 to 20 minutes for the agent with tool calls).
+- **Hard cases:** selected first by rules (identity-term lists, quote marks plus an abusive term, leetspeak patterns, link-free spam), then checked by hand from truncated previews. They are kept in their source label and not relabelled unless clearly wrong, and every change is logged.
+- **Freezing:** committed as `data/eval/eval_v1.jsonl` with `VERSION`, a SHA-256 checksum and a datasheet. Never edited; fixes go into eval_v2.
