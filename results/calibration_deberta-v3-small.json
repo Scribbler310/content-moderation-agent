@@ -1,0 +1,40 @@
+{
+ "temperature": 1.5539330938910063,
+ "fitted_on": "dev (15,268 posts), NLL",
+ "dev_raw": {
+  "nll": 0.5457781629278714,
+  "routing_conf_ece": 0.07129343873060943,
+  "mean_conf": 0.8528854232883986,
+  "accuracy": 0.781700288184438
+ },
+ "dev_calibrated": {
+  "nll": 0.49843664765757,
+  "routing_conf_ece": 0.015248559263710233,
+  "mean_conf": 0.7905102074106545,
+  "accuracy": 0.781700288184438
+ },
+ "eval_v1_raw": {
+  "nll": 0.5482035930950448,
+  "routing_conf_ece": 0.07730878613140571,
+  "mean_conf": 0.8651790363548564,
+  "accuracy": 0.7991609858416361
+ },
+ "eval_v1_calibrated": {
+  "nll": 0.4853244931320179,
+  "routing_conf_ece": 0.020111637832025145,
+  "mean_conf": 0.8098615156352242,
+  "accuracy": 0.7991609858416361
+ },
+ "eval_scores_v1_raw": {
+  "spearman_all": 0.6745473385799906,
+  "spearman_borderline": 0.5331778356049629,
+  "borderline_confident_rate": 0.66,
+  "ece": 0.4096533955784555
+ },
+ "eval_scores_v1_calibrated": {
+  "spearman_all": 0.6744829233084487,
+  "spearman_borderline": 0.5343767517670506,
+  "borderline_confident_rate": 0.45666666666666667,
+  "ece": 0.38663208987447806
+ }
+}

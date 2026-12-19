@@ -29,6 +29,7 @@ from eval.runs import load_eval, save_run
 from eval.thresholds import apply_weights, tune_weights
 
 SEED = 20261219
+CKPT_DIR = Path("checkpoints")
 
 
 def set_seed(s: int) -> None:
@@ -106,7 +107,7 @@ def train_steps(model, tok, texts, y, device, steps_or_epochs, bs, lr, max_len, 
             f = macro_f1(dev[1], apply_weights(p, np.ones(4)), balanced=True)
             history.append({"epoch": epoch + 1, "dev_macro_f1_balanced": f, "train_loss": float(np.mean(losses[-per_epoch:]))})
             print(f"epoch {epoch + 1}: train loss {history[-1]['train_loss']:.4f}  dev balanced macro F1 {f:.4f}", flush=True)
-            torch.save(model.state_dict(), Path("checkpoints") / f"epoch{epoch + 1}.pt")
+            torch.save(model.state_dict(), CKPT_DIR / f"epoch{epoch + 1}.pt")
     return losses, history
 
 
@@ -139,6 +140,8 @@ def main() -> None:
     ap.add_argument("--amp", choices=["none", "fp16", "bf16"], default="none")
     ap.add_argument("--device", default="cuda" if torch.cuda.is_available() else "cpu")
     ap.add_argument("--sanity", action="store_true")
+    ap.add_argument("--ckpt-dir", default="checkpoints", help="where epoch checkpoints are written")
+    ap.add_argument("--experiment", action="store_true", help="train and log only: do not save the model or score eval_v1")
     a = ap.parse_args()
     if a.sanity:
         return sanity(a.model)
@@ -156,14 +159,19 @@ def main() -> None:
     model = AutoModelForSequenceClassification.from_pretrained(a.model, num_labels=4, dtype=torch.float32,  # transformers 5 defaults to the checkpoint dtype
                                                               
                                                                id2label=dict(enumerate(LABELS)), label2id={l: i for i, l in enumerate(LABELS)}).to(device)
-    Path("checkpoints").mkdir(exist_ok=True)
+    global CKPT_DIR
+    CKPT_DIR = Path(a.ckpt_dir)
+    CKPT_DIR.mkdir(exist_ok=True)
     print(f"{a.model} on {device} amp={a.amp}: {len(tr):,} train rows, class weights {class_weights(y).numpy().round(2).tolist()}", flush=True)
     t0 = time.time()
     _, hist = train_steps(model, tok, list(tr.text), y, device, a.epochs, a.bs, a.lr, a.max_len, amp, class_weights(y),
                           log_every=500, dev=(list(dv.text), list(dv.label)))
     train_s = time.time() - t0
     best = max(hist, key=lambda h: h["dev_macro_f1_balanced"])
-    model.load_state_dict(torch.load(Path("checkpoints") / f"epoch{best['epoch']}.pt"))
+    if a.experiment:
+        print(json.dumps({"epochs_history": hist, "best_epoch": best["epoch"], "train_seconds": round(train_s)}))
+        return
+    model.load_state_dict(torch.load(CKPT_DIR / f"epoch{best['epoch']}.pt"))
     p_dev = predict(model, tok, list(dv.text), device, max_len=a.max_len, amp=amp)
     w, f_dev_tuned = tune_weights(p_dev, list(dv.label))
     print(f"best epoch {best['epoch']}; dev balanced macro F1 {best['dev_macro_f1_balanced']:.4f} -> tuned {f_dev_tuned:.4f} weights {w.round(2).tolist()}")
