@@ -1,6 +1,6 @@
 # Decisions
 
-A dated log of every choice: the options considered, the choice, and why. Entries marked PROPOSED wait for approval at the end of Phase 0.
+A dated log of every choice: the options considered, the choice, and why. Phase 0 proposals were approved by the user on 2026-12-19 ("continue").
 
 ## 2026-12-19 D0.0: Repo location (decided)
 
@@ -8,7 +8,7 @@ A dated log of every choice: the options considered, the choice, and why. Entrie
 - **Why:** the project prompt says to put the new repo in a subfolder of the folder Claude Code starts in, assuming that folder is the serving repo or its parent. Here Claude Code runs from `C:\Users\badit\OneDrive\Desktop\AI model`, which is neither, and a repo under OneDrive would sync venvs and datasets to the cloud. Putting it beside the serving repo is the "parent folder" case from the prompt's guide: the two repos stay separate, and the serving repo's git sees nothing, so no `.git/info/exclude` line is needed.
 - **Git identity:** the same repo-local GitHub noreply identity as the serving project (`Scribbler310`), so no personal email ends up in commits.
 
-## 2026-12-19 D0.1: LLM for the agent (PROPOSED)
+## 2026-12-19 D0.1: LLM for the agent (APPROVED 2026-12-19)
 
 - **Primary: Qwen3-4B-Instruct-2507 Q4_K_M,** the serving project's chosen default. It is the same file, opened read-only from the serving repo's `models/gguf/`. Non-thinking (no hidden reasoning tokens), 168 tok/s for one request, and 9.2 GB of VRAM with 16 slots of 2,048 tokens. A moderation prompt (policy plus a few examples plus the post) is about 1,500 to 2,500 tokens, so the plan is 8 slots of 4,096 tokens with the same 32,768-token cache.
 - **7-9B alternative: Qwen3.5 9B Q4_K_M** (Ollama blob, read-only), already benchmarked in the serving project (99 tok/s for one request, 8.9 GB with 16 slots). It is a thinking model. For moderation its reasoning would be switched off (`chat_template_kwargs: {"enable_thinking": false}`) so the comparison measures model size rather than reasoning length. A thinking-on run can be one extra data point.
@@ -19,7 +19,7 @@ A dated log of every choice: the options considered, the choice, and why. Entrie
 - **Gateway:** the serving project has no gateway yet (no key, no rate limit), so evals call llama-server directly. If a gateway exists later, evals should still go direct, because rate limits would distort latency numbers.
 - **How it starts:** `scripts/start-llm.ps1` in this repo runs the serving project's existing `vendor/rocm/llama-server.exe` with its ROCm libraries on PATH, read-only, and changes nothing in that repo.
 
-## 2026-12-19 D0.2: Datasets and label scheme (PROPOSED)
+## 2026-12-19 D0.2: Datasets and label scheme (APPROVED 2026-12-19)
 
 - **Labels: single-label, with a precedence order: spam > harassment > toxic > ok.** Each post gets exactly one label, the first that applies.
   - **spam:** unsolicited promotion, scams, phishing, link or follower bait, repetitive commercial content.
@@ -35,7 +35,7 @@ A dated log of every choice: the options considered, the choice, and why. Entrie
   - **Spam:** a public set of social-media comment spam (YouTube Spam Collection or similar, checked in Phase 1) as the main source, plus SMS Spam Collection. Known risk: SMS "ham" reads differently from forum posts, so a classifier could learn "SMS style" instead of "spam". Mitigation: use only the spam side of SMS, and take ok examples from the toxicity sets.
 - **Not used:** the Kaggle-only Jigsaw files (they need a sign-in; the public mirror is enough).
 
-## 2026-12-19 D0.3: Where to fine-tune the classifier (PROPOSED)
+## 2026-12-19 D0.3: Where to fine-tune the classifier (APPROVED 2026-12-19)
 
 - **Plan A, the GPU (timeboxed to about 3 hours):** a separate venv, `.venv-train` (Python 3.12), with AMD's `torch 2.15.0+rocm10.2.0` Windows wheel and the gfx1201 device package from `https://stable.repo.amd.com/rocm/whl-next/` (checked 2026-12-19). These are pip installs inside this repo, so no system change. AMD's Radeon Windows docs still say "No ML training support" for 7.2.1, and one issue reports BF16 divergence, so the first run is a sanity check: the same small fine-tune in FP32 on GPU and on CPU should reach about the same dev loss. Then try mixed precision (FP16) and keep it only if it matches.
 - **Plan B, CPU:** DistilBERT on a 20k to 30k training subset at a max length of 128 tokens. Roughly 1 to 2 hours per epoch on the 270K Plus, and enough for a solid baseline.
@@ -43,9 +43,26 @@ A dated log of every choice: the options considered, the choice, and why. Entrie
 - **Model:** DeBERTa-v3-small first (the strongest small encoder for classification in published comparisons), with DistilBERT as the fast, low-risk fallback. ModernBERT-base is a possible third if time allows. The final pick is by dev macro F1.
 - **VRAM schedule:** training and llama-server never run at the same time. Phase 1 trains with no server; from Phase 2 on, the classifier only runs inference, on CPU or GPU at under 1 GB next to llama-server.
 
-## 2026-12-19 D0.4: Eval set size (PROPOSED)
+## 2026-12-19 D0.4: Eval set size (APPROVED 2026-12-19)
 
 - **eval_v1: about 2,000 posts.** About 450 per label from held-out test splits (balanced, so no label's metrics rest on a handful of examples), plus a hard-cases slice of about 200: sarcasm, quoted abuse, reclaimed terms, identity terms in neutral sentences, spam that reads like normal text, and obfuscated words. Each hard case is tagged with its slice.
 - **Why 2,000:** with 450 examples per label, a per-label F1 has a 95% bootstrap interval of roughly +/-3 points, enough to see real differences between pipelines. A full LLM run over 2,000 posts takes minutes rather than hours at the measured serving speed (about 10 to 20 minutes for the agent with tool calls).
 - **Hard cases:** selected first by rules (identity-term lists, quote marks plus an abusive term, leetspeak patterns, link-free spam), then checked by hand from truncated previews. They are kept in their source label and not relabelled unless clearly wrong, and every change is logged.
 - **Freezing:** committed as `data/eval/eval_v1.jsonl` with `VERSION`, a SHA-256 checksum and a datasheet. Never edited; fixes go into eval_v2.
+
+## 2026-12-19 D1.1: Spam source and data handling (decided)
+
+- **Spam:** the audited YouTube Spam Collection (social-media comments, which match forum posts better than SMS) plus the spam side of the SMS Spam Collection. The YouTube ham comments are used as ok examples, so a model cannot learn "YouTube-style text means spam". Rejected: `Deysi/spam-detection-dataset` (no documented origin) and the small HF "social spam" sets (no license, unclear provenance).
+- **HateXplain** is loaded from the Hub's auto-converted parquet branch, because `datasets` 5.x no longer runs loading scripts. The branch is pinned to its commit in `data/raw/manifest.json`.
+- **Sampling cap of 30,000 per (source, label):** keeps the pool to about 150k rows, so MinHash dedupe takes seconds and training subsets stay manageable. It also stops Civil Comments from swamping the other sources.
+- **Dedupe before splitting, one row per near-duplicate cluster:** this makes leakage impossible by construction rather than by a grouped split. The cost is 2,416 rows (1.6%).
+- **Conflicting-label clusters dropped (204):** two near-identical posts with different labels are label noise. Keeping either would teach or test a coin flip.
+- **Posts over 1,000 characters dropped (3,447):** they bound LLM prompt length and cost. This is a limitation for long posts.
+
+## 2026-12-19 D1.2: eval_v1 composition (decided)
+
+- **1,907 rows:** a main part of 450 toxic, 450 harassment, 361 spam and 450 ok, plus 196 hard cases in 6 slices of up to 35.
+- **Spam is short of 450** because only 382 unique spam posts exist in the test split (30% of all spam already went to test). Moving more spam out of train would leave the classifier only a few hundred examples. 361 still gives a per-label F1 interval of about +/-3 to 4 points.
+- **84 YouTube ham comments forced into the main ok part,** so the eval catches a "YouTube style means spam" shortcut. At random, only about 6 would land there.
+- **"sarcasm" renamed "sarcasm_markers"** after the hand check: the rule finds marker phrases, and many matches are sincere.
+- **Labels not re-annotated:** eval_v1 keeps source labels so it is reproducible from public data. Label problems found later go into eval_v2 with a change log.

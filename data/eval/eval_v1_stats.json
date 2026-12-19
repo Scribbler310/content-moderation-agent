@@ -1,0 +1,132 @@
+{
+ "candidates": {
+  "identity_neutral": {
+   "ok": 644
+  },
+  "obfuscated": {
+   "toxic": 27,
+   "harassment": 15
+  },
+  "quoted_abuse": {
+   "harassment": 43,
+   "toxic": 32,
+   "ok": 6
+  },
+  "sarcasm_markers": {
+   "ok": 17,
+   "harassment": 11,
+   "toxic": 10
+  },
+  "reclaimed_terms": {
+   "ok": 125,
+   "toxic": 107
+  },
+  "stealth_spam": {
+   "spam": 21
+  }
+ },
+ "selected": {
+  "identity_neutral": {
+   "ok": 35
+  },
+  "obfuscated": {
+   "toxic": 20,
+   "harassment": 15
+  },
+  "quoted_abuse": {
+   "harassment": 16,
+   "toxic": 13,
+   "ok": 6
+  },
+  "sarcasm_markers": {
+   "ok": 14,
+   "harassment": 11,
+   "toxic": 10
+  },
+  "reclaimed_terms": {
+   "ok": 18,
+   "toxic": 17
+  },
+  "stealth_spam": {
+   "spam": 21
+  }
+ },
+ "eval": {
+  "identity_neutral": {
+   "harassment": 0,
+   "ok": 35,
+   "spam": 0,
+   "toxic": 0
+  },
+  "main": {
+   "harassment": 450,
+   "ok": 450,
+   "spam": 361,
+   "toxic": 450
+  },
+  "obfuscated": {
+   "harassment": 15,
+   "ok": 0,
+   "spam": 0,
+   "toxic": 20
+  },
+  "quoted_abuse": {
+   "harassment": 16,
+   "ok": 6,
+   "spam": 0,
+   "toxic": 13
+  },
+  "reclaimed_terms": {
+   "harassment": 0,
+   "ok": 18,
+   "spam": 0,
+   "toxic": 17
+  },
+  "sarcasm_markers": {
+   "harassment": 11,
+   "ok": 14,
+   "spam": 0,
+   "toxic": 10
+  },
+  "stealth_spam": {
+   "harassment": 0,
+   "ok": 0,
+   "spam": 21,
+   "toxic": 0
+  }
+ },
+ "eval_by_source": {
+  "civil_comments": {
+   "harassment": 339,
+   "ok": 207,
+   "spam": 0,
+   "toxic": 342
+  },
+  "hatexplain": {
+   "harassment": 60,
+   "ok": 69,
+   "spam": 0,
+   "toxic": 77
+  },
+  "jigsaw": {
+   "harassment": 93,
+   "ok": 163,
+   "spam": 0,
+   "toxic": 91
+  },
+  "sms_spam": {
+   "harassment": 0,
+   "ok": 0,
+   "spam": 189,
+   "toxic": 0
+  },
+  "youtube_spam": {
+   "harassment": 0,
+   "ok": 84,
+   "spam": 193,
+   "toxic": 0
+  }
+ },
+ "rows": 1907,
+ "sha256": "8f6b09df8b60b879614aa798c75363f9e1eac8128fa124a9c236ff77cafacfdf"
+}
