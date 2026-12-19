@@ -75,3 +75,11 @@ def test_scoring_metrics_match_scipy_and_sklearn():
     assert auc(neg, pos) == pytest.approx(roc_auc_score([0] * 50 + [1] * 60, np.r_[neg, pos]))
     c = calibration(np.full(10, 0.3), np.full(10, 0.3))
     assert c["ece"] == pytest.approx(0) and c["mae"] == pytest.approx(0)
+
+
+def test_paired_bootstrap_detects_identical_and_better():
+    from eval.metrics import paired_bootstrap_diff
+    same = paired_bootstrap_diff(Y_TRUE, Y_PRED, Y_PRED, n=100)
+    assert same["diff"] == 0 and same["ci95"] == [0.0, 0.0]
+    better = paired_bootstrap_diff(Y_TRUE, Y_TRUE, Y_PRED, n=100)
+    assert better["ci95"][0] > 0 and better["p_a_not_better"] == 0

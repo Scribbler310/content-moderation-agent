@@ -18,6 +18,8 @@ A lab notebook. Every step lists what was done and why, the exact commands (fail
   - [1.5 Baseline 1: TF-IDF and logistic regression](#15-baseline-1-tf-idf-and-logistic-regression)
   - [1.6 PyTorch on the AMD GPU (native Windows)](#16-pytorch-on-the-amd-gpu-native-windows)
   - [1.7 Baseline 2: fine-tuned DeBERTa-v3-small](#17-baseline-2-fine-tuned-deberta-v3-small)
+  - [1.8 Scores on a spectrum: eval_scores_v1](#18-scores-on-a-spectrum-eval_scores_v1)
+  - [1.9 Baseline table](#19-baseline-table)
 - Phase 2: Agent and eval harness (not started)
 - Phase 3: Compare, error analysis, CI gate (not started)
 - Phase 4: API, container, write-up (not started)
@@ -336,6 +338,120 @@ All four learn at the same rate. The CPU vs GPU gap at the end is within dropout
 
 - **Mixed precision (autocast):** most maths runs in 16-bit floats for speed while the weights stay FP32. FP16 needs a gradient scaler to avoid underflow; BF16 has FP32's range but less precision. On this card FP32 is fast enough that the risk is not worth it.
 - **Why compare against CPU:** a new GPU stack can be silently wrong (a bad kernel gives wrong numbers, not an error). Matching losses on the same data and seed is a cheap test that the maths is right.
+
+### 1.7 Baseline 2: fine-tuned DeBERTa-v3-small
+
+**What and why.** A small pre-trained encoder fine-tuned on our labels. It is the strong, cheap classifier that the cascade will use for confident cases. DistilBERT was trained the same way as a smaller, faster comparison.
+
+**Commands** (Git Bash, repo root):
+
+```bash
+PYTHONUTF8=1 .venv-train/Scripts/python.exe -m baselines.finetune --model microsoft/deberta-v3-small --epochs 3 --amp none   # 25 min on the GPU
+PYTHONUTF8=1 .venv-train/Scripts/python.exe -m baselines.finetune --model distilbert/distilbert-base-uncased --epochs 3 --lr 5e-5 --amp none   # 19 min
+```
+
+**Result.**
+
+| Model | dev balanced macro F1 by epoch | eval_v1 macro F1 (argmax / dev-tuned) | train time | GPU latency p50 |
+|---|---|---|---|---|
+| DeBERTa-v3-small | 0.774, 0.806, 0.808 | 0.800 / **0.812** | 1,501 s | 7.8 ms |
+| DistilBERT | 0.776, 0.798, 0.801 | 0.794 / 0.792 | 1,136 s | 5.0 ms |
+
+Training ran at about 245 posts per second (DeBERTa, FP32, batch 32, length 128). The dev-tuned weights helped DeBERTa (+0.012) and left DistilBERT flat (-0.002, within noise).
+
+**Files.**
+
+- `baselines/finetune.py`: tokenizes in batches with dynamic padding, uses AdamW with linear warmup and decay, gradient clipping, and square-root inverse-frequency class weights in the cross-entropy. It saves a checkpoint per epoch, picks the best on class-balanced dev, tunes the decision weights, and saves the model to `models/clf_<name>/` (gitignored) with `decision_weights.json`, then scores eval_v1 once.
+- `results/raw/finetune-*.log` (gitignored): training logs.
+
+**Verify.** `grep eval_v1 results/raw/finetune-deberta-v3-small.log` shows the two lines above. `ls models/clf_deberta-v3-small` shows `model.safetensors` and `decision_weights.json`.
+
+**Concepts.**
+
+- **Fine-tuning an encoder:** start from a model pre-trained on huge amounts of text, add a small classification layer, and train everything for a few epochs at a low learning rate (3e-5). The pre-training supplies the language understanding; the labels teach the task.
+- **Class-weighted loss:** spam has 726 training examples against 52,360 ok. Weighting the loss by about sqrt(1/frequency) makes each spam mistake cost more without letting spam dominate.
+- **Checkpoint selection on dev:** the epoch is chosen by dev score, so eval_v1 stays untouched until the final measurement.
+
+### 1.8 Scores on a spectrum: eval_scores_v1
+
+**What and why.** Added at the user's request (DECISIONS D1.5). Moderation is not always black and white: raters disagree, and platforms want to set their own thresholds. This step freezes a second eval set that keeps Civil Comments' rater fractions, then measures whether each classifier's abuse score orders posts the way raters do and whether a score of 0.3 means about 30% of raters.
+
+**Commands** (Git Bash, repo root):
+
+```bash
+.venv/Scripts/python.exe -I scripts/make_eval_scores.py          # 800 rows, adds a line to data/eval/SHA256SUMS
+.venv/Scripts/python.exe -m pytest -q                            # checksums, disjoint from eval_v1, metric math
+.venv/Scripts/python.exe -m baselines.score_eval --model tfidf
+PYTHONUTF8=1 .venv-train/Scripts/python.exe -m baselines.score_eval --model models/clf_deberta-v3-small
+PYTHONUTF8=1 .venv-train/Scripts/python.exe -m baselines.score_eval --model models/clf_distilbert-base-uncased
+```
+
+**Result** (abuse score = P(toxic) + P(harassment)):
+
+| Classifier | Spearman all / borderline | anchor AUC | ECE | borderline scored near 0 or 1 |
+|---|---|---|---|---|
+| TF-IDF | 0.593 / 0.409 | 0.965 | 0.348 | 8% |
+| DeBERTa-v3-small | **0.675 / 0.533** | **0.974** | 0.410 | 66% |
+| DistilBERT | 0.650 / 0.518 | 0.959 | 0.410 | 70% |
+
+Mean DeBERTa score by group: clear ok 0.13, then borderline bins 0.36, 0.55, 0.75 and 0.90, then clear toxic 0.94.
+
+**Reading it.**
+
+- **Every model ranks posts in the right order:** mean scores rise steadily across the bins. DeBERTa ranks best.
+- **None is calibrated:** a post that 20 to 30% of raters found toxic gets an average DeBERTa score of 0.55. The training mix is 57% abusive, and hard labels push fine-tuned models to extremes.
+- **The fine-tuned models are overconfident** on exactly the posts where raters disagreed: two thirds get a score near 0 or 1. TF-IDF hedges more (8%) but is shifted upwards.
+- **Consequence for the cascade:** it must route on calibrated confidence, so calibration goes in Phase 3 before the confidence-band sweep.
+
+**Files.**
+
+- `scripts/make_eval_scores.py`: picks the 600 borderline and 200 anchor posts with the same cleaning as the main data, skips anything that near-duplicates train, dev, test or eval_v1, and freezes the file and its checksum.
+- `data/eval/eval_scores_v1.jsonl` (committed; fields: id, text, group, toxicity, targeted, and the other attribute fractions) and `eval_scores_v1_stats.json`.
+- `eval/scoring.py`: tie-aware Spearman, AUC, calibration bins with ECE and MAE, and the borderline confident rate.
+- `eval/runs.py`: `frozen_sha256()` now looks up any frozen file by name.
+- `baselines/score_eval.py`: scores the set with a saved classifier and writes `results/scores/<run>.json`.
+
+**Verify.** `.venv/Scripts/python.exe -m pytest -q` passes (17), and `cat data/eval/SHA256SUMS` lists both eval files.
+
+**Concepts.**
+
+- **Calibration:** a model is calibrated if, among posts it scores 0.3, about 30% are actually positive (here: about 30% of raters flagged them). ECE (expected calibration error) is the average gap between predicted and observed rates across score bins, weighted by how many posts fall in each bin.
+- **Spearman correlation:** the correlation of ranks rather than values. It asks only "is the order right?", so a model can rank perfectly and still be badly calibrated.
+- **Soft labels:** the rater fraction itself (for example 0.3) as a target, instead of a hard 0 or 1. Training on soft labels is one fix for overconfidence (Phase 3 option).
+
+### 1.9 Baseline table
+
+**What and why.** This step brings every Phase 1 baseline into one report, and tests whether the differences between models are real.
+
+**Commands** (Git Bash, repo root):
+
+```bash
+.venv/Scripts/python.exe -m eval.table tfidf_lr deberta-v3-small distilbert-base-uncased deberta-v3-small_argmax   # -> results/baselines.md (plus the score and latency tables)
+# paired bootstrap (now eval.metrics.paired_bootstrap_diff)
+# CPU latency of the classifiers (200 posts, batch 1, torch 8 threads)
+```
+
+**Result.** Full tables: [results/baselines.md](../results/baselines.md).
+
+| Pipeline | macro F1 [95% CI] | toxic F1 | harassment F1 | spam F1 | ok F1 | p50 latency |
+|---|---|---|---|---|---|---|
+| TF-IDF + LR | 0.755 [0.737, 0.773] | 0.61 | 0.66 | 0.95 | 0.79 | 0.2 ms (CPU) |
+| DistilBERT | 0.792 [0.775, 0.809] | 0.67 | 0.72 | 0.95 | 0.84 | 5.0 ms (GPU), 43 ms (CPU) |
+| **DeBERTa-v3-small** | **0.812** [0.795, 0.828] | 0.67 | 0.75 | 0.97 | 0.85 | 7.8 ms (GPU), 188 ms (CPU) |
+
+Paired differences: DeBERTa minus DistilBERT +0.019 [+0.005, +0.033]; DeBERTa minus TF-IDF +0.056 [+0.039, +0.074].
+
+**Reading it.**
+
+- **The hardest boundary is toxic vs harassment:** DeBERTa still mislabels 162 toxic posts as harassment. The sources disagree about "insult", so this is partly label noise (DATA.md), and it is the first suspect in the Phase 3 error analysis.
+- **Spam is nearly solved (0.97), except stealth spam** (0.62 accuracy over 21 posts): spam with no link or promo words.
+- **Hard slices:** DeBERTa improves on every slice except stealth spam with argmax. Reclaimed terms are the weakest (0.60): the models still react to the word.
+
+**Concepts.**
+
+- **Paired bootstrap:** resample the same posts for both models and look at the distribution of the difference. Each model's score varies with how easy the sample is, and pairing cancels that shared noise. That is why DeBERTa vs DistilBERT is clearly positive here even though their separate CIs overlap.
+
+**Phase 1 stop.** Waiting for the user's "continue".
 
 ## Troubleshooting
 

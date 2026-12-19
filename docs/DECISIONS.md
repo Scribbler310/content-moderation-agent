@@ -94,3 +94,11 @@ A dated log of every choice: the options considered, the choice, and why. Phase 
   4. The API will return the scores and map them to actions (allow, warn, hide, remove) with per-platform thresholds (Phase 4).
 - **Known limit:** Civil Comments fractions are coarse, because most posts had 4 to 10 raters, so scores cluster at 0.2, 0.25, 0.3 and so on. Spearman uses tie-aware ranks.
 - **First result:** TF-IDF ranks well (anchor AUC 0.965, Spearman 0.59) but is badly calibrated (ECE 0.35; clear-ok posts average 0.31), because it was trained on a mix that is 57% abusive. Calibrating on separate held-out rater data is planned for Phase 3.
+
+## 2026-12-19 D1.6: Classifier for the cascade: DeBERTa-v3-small, on the GPU (decided)
+
+- **Candidates on eval_v1 (dev-tuned weights):** DeBERTa-v3-small 0.812, DistilBERT 0.792, TF-IDF 0.755 macro F1.
+- **Paired bootstrap:** DeBERTa beats DistilBERT by +0.019 (95% CI +0.005 to +0.033), a real difference even though the two separate CIs overlap.
+- **Where it runs:** single-post latency is 7.8 ms on the GPU and 188 ms on the CPU (DistilBERT: 5.0 and 43 ms). DeBERTa therefore runs on the GPU next to llama-server in Phase 2. It needs well under 1 GB of VRAM, and llama-server with Qwen3-4B Q4_K_M uses about 9 GB. If VRAM contention shows up, DistilBERT on CPU (43 ms) is the fallback.
+- **Known weakness to carry into Phase 3:** on eval_scores_v1, DeBERTa gives 66% of borderline posts a near-certain score (< 0.05 or > 0.95) and has ECE 0.41. Its labels are good, its probabilities are overconfident, and the cascade's confidence band depends on them, so calibration (temperature scaling or isotonic regression on held-out rater data) comes before the band sweep.
+- **Not tried, given the time budget:** ModernBERT-base, longer training, label smoothing (it would also reduce overconfidence; a candidate for Phase 3).

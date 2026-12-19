@@ -82,3 +82,20 @@ def report(rows: list[dict], y_pred: list[str], n_boot: int = 1000) -> dict:
         out["slices"][s] = {"n": len(idx), "accuracy": micro_f1(st, sp),
                             "macro_f1_present_labels": macro_f1(st, sp, present) if present else None}
     return out
+
+
+def paired_bootstrap_diff(y_true, pred_a, pred_b, stat=macro_f1, n: int = 1000, seed: int = 0) -> dict:
+    """Difference stat(A) - stat(B) on the SAME resampled posts each time.
+
+    Pairing removes the shared "easy or hard sample" noise, so it detects differences that two
+    separate, overlapping confidence intervals would hide.
+    """
+    rng = np.random.default_rng(seed)
+    yt, a, b = (np.asarray(v, dtype=object) for v in (y_true, pred_a, pred_b))
+    d = []
+    for _ in range(n):
+        i = rng.integers(0, len(yt), len(yt))
+        d.append(stat(list(yt[i]), list(a[i])) - stat(list(yt[i]), list(b[i])))
+    return {"diff": float(stat(list(yt), list(a)) - stat(list(yt), list(b))),
+            "ci95": [float(np.quantile(d, 0.025)), float(np.quantile(d, 0.975))],
+            "p_a_not_better": float(np.mean(np.asarray(d) <= 0))}

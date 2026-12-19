@@ -1,0 +1,100 @@
+{
+ "run_id": "20261219-134428_distilbert-base-uncased_scores",
+ "pipeline": "distilbert-base-uncased",
+ "model": "models/clf_distilbert-base-uncased",
+ "eval_version": "eval_scores_v1",
+ "git_commit": "4e1e261-dirty",
+ "score_definition": "abuse = P(toxic)+P(harassment)",
+ "metrics": {
+  "n": 800,
+  "spearman_all": 0.6498827950952897,
+  "spearman_borderline": 0.5179959746137998,
+  "auc_anchor_ok_vs_toxic": 0.9593,
+  "calibration_all": {
+   "ece": 0.41041377840050247,
+   "mae": 0.4145310789545556,
+   "bins": [
+    {
+     "lo": 0.0,
+     "hi": 0.1,
+     "n": 255,
+     "mean_pred": 0.012842323641676806,
+     "mean_rater_fraction": 0.1408376505269724
+    },
+    {
+     "lo": 0.1,
+     "hi": 0.2,
+     "n": 24,
+     "mean_pred": 0.14289820834528655,
+     "mean_rater_fraction": 0.24862084072083235
+    },
+    {
+     "lo": 0.2,
+     "hi": 0.30000000000000004,
+     "n": 17,
+     "mean_pred": 0.23876508840304964,
+     "mean_rater_fraction": 0.241182358825908
+    },
+    {
+     "lo": 0.30000000000000004,
+     "hi": 0.4,
+     "n": 7,
+     "mean_pred": 0.34897527577621595,
+     "mean_rater_fraction": 0.2333428625549589
+    },
+    {
+     "lo": 0.4,
+     "hi": 0.5,
+     "n": 14,
+     "mean_pred": 0.4612263072215553,
+     "mean_rater_fraction": 0.21191429133926118
+    },
+    {
+     "lo": 0.5,
+     "hi": 0.6000000000000001,
+     "n": 10,
+     "mean_pred": 0.552311771735549,
+     "mean_rater_fraction": 0.3300000041723251
+    },
+    {
+     "lo": 0.6000000000000001,
+     "hi": 0.7000000000000001,
+     "n": 18,
+     "mean_pred": 0.6528064214831425,
+     "mean_rater_fraction": 0.19340000508560073
+    },
+    {
+     "lo": 0.7000000000000001,
+     "hi": 0.8,
+     "n": 15,
+     "mean_pred": 0.7659894401207566,
+     "mean_rater_fraction": 0.25556000669797263
+    },
+    {
+     "lo": 0.8,
+     "hi": 0.9,
+     "n": 36,
+     "mean_pred": 0.8526027464670025,
+     "mean_rater_fraction": 0.27303611694110763
+    },
+    {
+     "lo": 0.9,
+     "hi": 1.0,
+     "n": 404,
+     "mean_pred": 0.9837968105215137,
+     "mean_rater_fraction": 0.36547822354011017
+    }
+   ]
+  },
+  "borderline_confident_rate": 0.7016666666666667,
+  "mean_score_by_group": {
+   "anchor_ok": 0.13101752630198463,
+   "anchor_toxic": 0.9103847355044854,
+   "borderline_0.1-0.2": 0.3210557036473862,
+   "borderline_0.2-0.3": 0.5300989509718783,
+   "borderline_0.3-0.4": 0.7521651745330988,
+   "borderline_0.4-0.5": 0.8795749062611139
+  },
+  "spearman_targeted_all": 0.607585174597852
+ }
+}
