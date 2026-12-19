@@ -1,0 +1,51 @@
+# Raw and processed datasets (the frozen eval set is the one exception, see below)
+data/raw/
+data/processed/
+data/cache/
+*.parquet
+*.arrow
+!data/eval/**
+
+# Model weights and checkpoints
+models/
+checkpoints/
+*.gguf
+*.safetensors
+*.bin
+*.pt
+*.pth
+*.onnx
+
+# Large run dumps and logs (small JSON summaries in results/ are committed)
+results/raw/
+runs/
+*.log
+
+# LLM response cache (only the CI subset cache is committed)
+cache/
+!cache/ci/**
+
+# Secrets and tokens
+.env
+*.env
+secrets/
+hf_token*
+*.token
+*.pem
+*.key
+
+# Python and tools
+.venv/
+.venv-*/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+*.egg-info/
+.ipynb_checkpoints/
+
+# OS and editor
+Thumbs.db
+.DS_Store
+.vscode/
