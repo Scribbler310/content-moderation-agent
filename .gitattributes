@@ -1,0 +1,5 @@
+# LF everywhere, so files hash the same on Windows and on the Linux CI runner
+* text=auto eol=lf
+*.ps1 text eol=crlf
+# Frozen eval set: never convert line endings (its SHA-256 must not change)
+data/eval/** -text
