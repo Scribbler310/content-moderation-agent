@@ -57,4 +57,25 @@ To avoid tuning on the test set, agent_v2 was developed on a 400-post stratified
 
 ## Before and after
 
-AGENT_V2_RESULTS
+**Dev sample (400 posts, 100 per label), where v2 was developed:** v2 0.803 vs v1 0.748, paired bootstrap difference +0.056 [0.032, 0.082]. The classifier scored 0.818 on the same posts; v2 was not significantly different from it (-0.014 [-0.042, 0.014]).
+
+**eval_v1 (1,907 posts), run once** (`results/runs/20261219-171959_agent_v2.json`):
+
+| | agent v1 | agent v2 | classifier |
+|---|---|---|---|
+| macro F1 [95% CI] | 0.768 [0.749, 0.785] | **0.791** [0.773, 0.807] | 0.812 [0.795, 0.828] |
+| toxic / harassment / spam / ok F1 | 0.60 / 0.70 / 0.97 / 0.80 | 0.64 / 0.71 / 0.97 / 0.84 | 0.67 / 0.75 / 0.97 / 0.85 |
+| p50 / p95 latency | 6.64 s / 8.84 s | 7.77 s / 10.41 s | 7.2 ms / 8.5 ms |
+| tokens per post (in + out) | 5,382 + 294 | 7,038 + 287 | 0 |
+| local energy $/1k (estimate) | 0.0129 | 0.0146 | 0.0001 |
+| hosted reference $/1k | 0.68 | 0.85 | 0 |
+
+- **v2 minus v1: +0.023 macro F1 [0.012, 0.034]** (paired bootstrap on the same posts). The fixes help, and the gain is real.
+- **Classifier minus v2: +0.021 [0.008, 0.033].** The classifier is still significantly better on eval_v1.
+- **Where the gain came from:** toxic posts called ok fell from 61 to 30, harassment called ok from 28 to 8, and toxic recall rose from 0.58 to 0.65. Toxic and harassment are still confused with each other (149 and 116 posts), which is the label convention again: the blind check found the same kind of disagreement with gold.
+- **Slices, v2 vs v1:** main 0.79 vs 0.76, obfuscated 0.83 vs 0.80, stealth spam 0.57 vs 0.52, quoted abuse 0.69 vs 0.69, sarcasm 0.89 vs 0.91, reclaimed terms 0.31 vs 0.34, **identity mentions without abuse 0.63 vs 0.74 (worse)**. The "a slur at a group is always aimed at people" rule and neighbours from abusive training posts that mention the same groups push some neutral identity posts towards a flag. This is the regression to watch if v2 ships.
+- **Cost:** about 30% more input tokens (the neighbours' snippets and the longer prompt) and 1.1 s more p50 latency.
+- **The required-tool rule did not work as designed:** llama-server (b13468) with the Qwen3 chat template accepts `tool_choice: "required"` but does not enforce it (GUIDE T12). The fallback is client-side: when v2 answers round 0 without a tool call, the harness runs every tool and hands the results to the model before it decides (`agent:auto_evidence`, 96 of 1,907 posts).
+
+**As a cascade fallback** (`results/sweep.csv`, offline from the full runs, calibrated confidence): no threshold beats the classifier alone (0.812). v2 degrades more slowly than v1 as more posts escalate (0.795 vs 0.782 at threshold 0.9, 52% escalated), but sending a post to the agent still lowers expected accuracy at every threshold. See GUIDE step 3.3.
+

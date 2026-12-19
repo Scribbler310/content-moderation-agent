@@ -26,7 +26,12 @@ A lab notebook. Every step lists what was done and why, the exact commands (fail
   - [2.3 Harness, cache and cost](#23-harness-cache-and-cost)
   - [2.4 Tests](#24-tests)
   - [2.5 First full runs](#25-first-full-runs)
-- Phase 3: Compare, error analysis, CI gate (not started)
+- [Phase 3: Compare, error analysis, CI gate](#phase-3-compare-error-analysis-ci-gate)
+  - [3.1 Overfitting check and calibration](#31-overfitting-check-and-calibration)
+  - [3.2 Error analysis and agent v2](#32-error-analysis-and-agent-v2)
+  - [3.3 Cascade sweep](#33-cascade-sweep)
+  - [3.4 CI gate](#34-ci-gate)
+  - [3.5 Proving the gate on a throwaway branch](#35-proving-the-gate-on-a-throwaway-branch)
 - Phase 4: API, container, write-up (not started)
 - Troubleshooting (filled in as problems come up)
 
@@ -593,6 +598,181 @@ Concurrency: classifier 1 worker, Qwen3-4B 8, decision models 4. The cascade's p
 
 **Phase 2 stop.** Waiting for the user's "continue".
 
+## Phase 3: Compare, error analysis, CI gate
+
+Same shell setup as Phase 2: `export PYTHONUTF8=1; P=.venv-train/Scripts/python.exe`, llama-server up (`powershell -File scripts/stop-llm.ps1` / `start-llm.ps1`).
+
+### 3.1 Overfitting check and calibration
+
+**What and why.** The user asked whether the fine-tuning overfits. Answering that needs every epoch scored the same way on train, dev, test and eval_v1. The Phase 1 cascade also showed the classifier's confidence is too high to route on, so the same step fits a temperature.
+
+**Commands:**
+
+```bash
+$P -m baselines.overfit_check --ckpt-dir checkpoints                      # FAILED: checkpoints/ held DistilBERT's epochs (T13)
+$P -m baselines.overfit_check --base distilbert/distilbert-base-uncased --ckpt-dir checkpoints \
+   --out results/overfit_distilbert-base-uncased.json
+$P -m baselines.finetune --model microsoft/deberta-v3-small --epochs 6 --ckpt-dir checkpoints_deberta_e6 \
+   --experiment > results/raw/finetune-deberta-e6.log 2>&1                # 3,018 s on the RX 9070 XT
+$P -m baselines.overfit_check --ckpt-dir checkpoints_deberta_e6 --out results/overfit_deberta-v3-small_e6.json
+$P -m eval.calibrate                                                       # writes models/clf_deberta-v3-small/calibration.json
+```
+
+**Files:** `baselines/overfit_check.py`, `baselines/finetune.py` (`--ckpt-dir`, `--experiment`), `eval/calibrate.py`, `results/overfit_*.json|png`, `results/calibration_deberta-v3-small.json`, `results/calibration/eval_v1_conf.jsonl`, `mod/pipelines.py` (Classifier applies T to its routing confidence).
+
+**Result (DeBERTa, 6 epochs):**
+
+| epoch | train F1 | dev F1 | dev loss | dev ECE | eval_v1 F1 |
+|---|---|---|---|---|---|
+| best | 0.95 at 6 | 0.810 at 4 | 0.514 at 2 | 0.03 at 1 | 0.805 at 3 |
+
+The train/dev F1 gap grows from 0.03 to 0.16, and dev loss rises after epoch 2 while dev F1 keeps improving to epoch 4. **Verdict: mild overfitting, mostly in calibration, not in labels** (DECISIONS D3.1). Temperature scaling with T = 1.55 cuts routing-confidence ECE on eval_v1 from 0.077 to 0.020 without changing a label (D3.2).
+
+**Verify:** `python -c "import json; print(json.load(open('models/clf_deberta-v3-small/calibration.json')))"` gives `{'temperature': 1.5539...}`; `pytest tests/test_phase3.py -k temperature`.
+
+**Concepts.**
+
+- **Overfitting shows in loss before it shows in accuracy.** Cross-entropy punishes confident mistakes. When dev loss rises while dev F1 holds, the model is getting more confident, not more correct.
+- **Temperature scaling** divides the logits by one number T, fitted on dev by minimising NLL. Because it is monotonic it never changes the argmax, so labels stay the same and only the probabilities move.
+- **ECE (expected calibration error):** group predictions by confidence, then take the weighted average gap between confidence and accuracy in each group.
+
+### 3.2 Error analysis and agent v2
+
+**What and why.** Read 100 agent failures, give each one cause, fix the top two, and measure before and after.
+
+**Commands:**
+
+```bash
+$P scripts/sample_failures.py --print            # seeded, proportional to the confusion matrix; masked 150-char previews
+# coding: results/error_analysis/agent_failures_coded.csv; blind audit: blind_audit.json
+$P -c "from mod.retrieval import Retriever; Retriever()"     # builds the kNN index once (53 s, models/knn_train_index.npz, 607 MB, gitignored)
+$P -m eval.cli run --pipeline agent --eval dev_sample --workers 8
+$P -m eval.cli run --pipeline agent --agent-version v2 --eval dev_sample --workers 8      # iterate here, never on eval_v1
+$P -m eval.cli run --pipeline classifier --eval dev_sample --workers 1
+$P -m eval.cli run --pipeline agent --agent-version v2 --workers 8 > results/raw/agent_v2_eval_v1.log 2>&1   # eval_v1, once
+```
+
+The first v2 runs showed `tool_choice: "required"` had no effect (T12), so a client-side auto-evidence fallback was added.
+
+**Files:** `docs/ERROR_ANALYSIS.md` (causes, blind check, before and after), `mod/retrieval.py`, `mod/prompts.py` (`TARGETING_RULES`, `agent_v2_system`), `mod/pipelines.py` (Agent `version="v2"`), `mod/llm.py` (`tool_choice`, read-through cache), `scripts/sample_failures.py`.
+
+**Result:**
+
+- **Causes:** 58 of the 100 failures are posts where the gold label disagrees with the policy. A blind audit agreed with gold on only 38%. The labels follow the raters' convention (D3.3, DATA.md).
+- **Before and after:** agent v2 scores **0.791** on eval_v1 against 0.768 for v1 (+0.023 [0.012, 0.034]). The classifier, at 0.812, is still significantly better.
+- **Regression:** identity mentions without abuse went from 0.74 to 0.63.
+
+**Verify:** `$P -m eval.full --only agent_v2` replays the run from cache and prints 0.791.
+
+**Concepts.**
+
+- **Proportional failure sampling:** sample errors in proportion to the confusion-matrix cells, so the cause counts estimate the real mix.
+- **Blind audit:** label without seeing the model's answer, to check the coder's bias.
+- **Develop on dev, test once:** every prompt iteration on eval_v1 leaks the test set into the design.
+- **Paired bootstrap:** resample the same posts for both systems. It is far tighter than comparing two separate confidence intervals.
+
+### 3.3 Cascade sweep
+
+**What and why.** Find the confidence threshold below which the classifier should hand a post to an LLM, now that the confidence is calibrated.
+
+**Commands:**
+
+```bash
+.venv/Scripts/python.exe -m eval.sweep --fallback agent decision-d3        # FAILED first: picked the 400-post dev_sample classifier run (T14)
+.venv/Scripts/python.exe -m eval.sweep --fallback agent agent_v2 decision-d3
+```
+
+**Files:** `eval/sweep.py`, `results/sweep.csv`, `results/sweep_f1_vs_cost.png`, `results/sweep_f1_vs_p95.png`.
+
+**Result** (calibrated confidence, macro F1 on eval_v1; cost is local energy per 1,000 posts):
+
+| threshold | escalated | agent v1 | agent v2 | d3:4b | v2 p95 | v2 $/1k |
+|---|---|---|---|---|---|---|
+| 0 (classifier only) | 0% | 0.812 | 0.812 | 0.812 | 8.5 ms | 0.00007 |
+| 0.5 | 9% | 0.804 | 0.804 | 0.801 | 8.2 s | 0.0014 |
+| 0.7 | 29% | 0.793 | 0.803 | 0.763 | 9.6 s | 0.0044 |
+| 0.9 | 52% | 0.782 | 0.795 | 0.702 | 9.9 s | 0.0078 |
+| 1.01 (LLM only) | 100% | 0.768 | 0.791 | 0.636 | 10.4 s | 0.0147 |
+
+**No threshold beats the classifier alone.** As soon as about 9% of posts escalate, p95 latency goes from milliseconds to seconds. The service defaults to the classifier alone (D3.6).
+
+**Verify:** open the two PNGs. Every curve slopes down to the right.
+
+**Concepts.**
+
+- **Offline sweep:** each cascade answer is either the classifier's or the fallback's recorded answer. Sweeping thresholds over two full runs is therefore exact and costs nothing.
+- **p95 and cascades:** a tail percentile jumps as soon as more than 5% of requests take the slow path.
+
+### 3.4 CI gate
+
+**What and why.** Fail a pull request when quality drops, using GitHub's free runners: no GPU and no LLM server.
+
+**Versions checked 2026-12-19:**
+
+- `actions/checkout@v7` (v7.0.1) and `actions/setup-python@v7` (v7.1.0), on their GitHub release pages.
+- torch 2.15.0+cpu: the cp312 manylinux wheel is on download.pytorch.org/whl/cpu.
+
+**Commands:**
+
+```bash
+$P -m eval.gate --refresh        # needs llama-server; copies the subset's responses from cache/llm into cache/ci, writes the baseline
+python -m eval.gate              # FAILED in the plain .venv: No module named 'pydantic' (T16)
+$P -m eval.gate                                   # real classifier on CPU: passed
+GATE_REPLAY_CLASSIFIER=1 $P -m eval.gate          # what CI does without the release asset: passed
+git check-ignore -v cache/ci/classifier_weights.json   # FAILED check: the CI cache was ignored (T15)
+$P -m eval.full                  # full eval_v1, appends results/history.csv
+```
+
+**Files:**
+
+- `eval/gate.py`, `eval/full.py`, `.github/workflows/eval-gate.yml`, `requirements-ci.txt`
+- `data/eval/ci_subset_v1.txt`, `cache/ci/` (5.4 MB, committed), `results/ci_baseline.json`, `results/ci_report.md`, `results/history.csv`
+
+**Result** (200 posts, baseline = current):
+
+| Pipeline | mode | macro F1 |
+|---|---|---|
+| classifier | real (CPU), or replayed probabilities | 0.827 |
+| plain | replayed LLM cache | 0.634 |
+| agent_v2 | replayed LLM cache | 0.817 |
+| decision-d3 | replayed LLM cache | 0.603 |
+
+`eval.full` reproduces every full-run number from the cache (0.812, 0.644, 0.791, 0.636).
+
+**Verify:** `$P -m eval.gate; echo $?` prints 0. CI runs `pytest -q` (39 tests) and then the gate.
+
+**Concepts.**
+
+- **Replay testing:** record the slow, non-deterministic dependency once and replay it in CI. A miss means the request changed, and that is itself a signal.
+- **Why margins:** with deterministic replays, a drop is a real change, not noise. 0.04 recall is two posts per label.
+
+### 3.5 Proving the gate on a throwaway branch
+
+**Commands:**
+
+```bash
+git stash && git switch -c throwaway/gate-proof
+sed -i 's/max_length=128/max_length=16/' mod/pipelines.py && git commit -am "throwaway: truncate classifier input"
+$P -m eval.gate; echo $?          # 1
+git revert -q --no-edit HEAD      # FAILED: this git has no -q for revert
+git revert --no-edit HEAD
+sed -i 's/1. Spam first: a request/1. Spam first. A request/' mod/prompts.py && git commit -am "throwaway: reword prompt"
+$P -m eval.gate; echo $?          # 1
+git switch main                   # FAILED: the gate had rewritten results/ci_report.md
+git restore results/ci_report.md && git switch main && git branch -D throwaway/gate-proof && git stash pop
+```
+
+**Result** (`results/gate_proof/`):
+
+| Regression | What the gate reported | Exit code |
+|---|---|---|
+| A. Classifier "speed-up" (truncate input to 16 tokens) | macro F1 0.661 vs 0.827; toxic, harassment and spam recall all below their margins | 1 |
+| B. One-word edit to agent v2's prompt, cache not refreshed | `agent_v2: cache miss ... Run python -m eval.gate --refresh` | 1 |
+
+The branch was deleted and nothing was pushed.
+
+**Phase 3 stop.** Waiting for the user's "continue".
+
 ## Troubleshooting
 
 | # | Symptom | Cause | Fix | Step |
@@ -608,3 +788,8 @@ Concurrency: classifier 1 worker, Qwen3-4B 8, decision models 4. The cascade's p
 | T9 | `results/summary.csv` had mixed CRLF and LF lines | Python's csv writer defaults to `\r\n` | `csv.DictWriter(..., lineterminator="\n")`, file normalised | 2.3 |
 | T10 | Classifier p50 latency 46 ms in a threaded smoke run (7 ms alone) | 8 threads queue on the one GPU lock | Measure the classifier with `--workers 1` | 2.5 |
 | T11 | No GPU power reading on Windows | amd-smi / rocm-smi not shipped for native Windows; no Windows GPU power counter | Estimate from GPU utilization x board power (DECISIONS D2.3) | 2.3 |
+| T12 | Agent v2 still answers without calling a tool despite `tool_choice: "required"` | llama-server b13468 with the Qwen3 chat template accepts the field but does not enforce it (responses identical to `"auto"`) | Client-side fallback: run every tool and give the results to the model (`agent:auto_evidence`, DECISIONS D3.4) | 3.2 |
+| T13 | `overfit_check` cannot load the DeBERTa checkpoints | The DistilBERT run wrote its epochs into the same `checkpoints/` folder | Retrain DeBERTa with `--ckpt-dir checkpoints_deberta_e6`; one folder per run | 3.1 |
+| T14 | Sweep used 400 classifier predictions | `latest()` picked the newest classifier run, a dev_sample run | Only full eval_v1 runs (n = 1,907, no subset) count | 3.3 |
+| T15 | `cache/ci` not staged by `git add` | `.gitignore` had `cache/` then `!cache/ci/**`; git cannot re-include files under an excluded directory | `cache/*` then `!cache/ci/` | 3.4 |
+| T16 | `No module named 'pydantic'` running the gate | The plain `.venv` only has the Phase 1 data tools | Run pipelines with `.venv-train`; CI installs `requirements-ci.txt` | 3.4 |

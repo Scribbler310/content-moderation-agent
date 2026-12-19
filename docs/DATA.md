@@ -68,4 +68,7 @@ By source (all splits):
 
 ## eval_v1 (frozen)
 
+**Label convention caveat (Phase 3, DECISIONS D3.3).** The gold labels follow the source raters' convention (a post counts when at least half its raters flagged it; Jigsaw's `insult` flag decides harassment), not a literal reading of POLICY.md. In a blind audit of 50 gold toxic and harassment posts, a policy-literal reading agreed with gold on 19 (38%): 21 read as ok (blunt criticism), 10 swapped toxic and harassment. eval_v1 therefore measures agreement with the crowd convention. Systems trained on the same sources (the classifier) have an advantage over systems that read the policy (the LLM pipelines). The set stays frozen; this is a caveat on every eval_v1 number.
+
+
 See [data/eval/DATASHEET.md](../data/eval/DATASHEET.md). 1,907 posts, SHA-256 `8f6b09df8b60b879614aa798c75363f9e1eac8128fa124a9c236ff77cafacfdf`.

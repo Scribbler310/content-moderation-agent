@@ -142,3 +142,57 @@ A dated log of every choice: the options considered, the choice, and why. Phase 
   - Utilization is an imperfect proxy for power (memory-bound decoding draws less than compute-bound work at the same utilization), so the local figure is an order-of-magnitude estimate. It is still useful for comparing pipelines on the same machine.
   - The whole run's wall time is used (not the sum of per-post latencies), so concurrency is credited.
 - **Hosted reference:** Claude Haiku 5.5 at $0.10 per million input tokens and $0.50 per million output tokens (Anthropic's model pricing table, cached 2026-11-03, checked 2026-12-19). Token counts come from Qwen's tokenizer, so this is an approximation. For the decision models only input tokens are reported.
+
+## 2026-12-19 D3.1: Overfitting check on the fine-tuned classifiers (requested by the user)
+
+- **Method:** every epoch checkpoint scored in eval mode on a 15,000-row train sample, dev, test and eval_v1 with the same code (`baselines/overfit_check.py`): unweighted cross-entropy, class-balanced macro F1 (argmax), top-label ECE. The training log's "train loss" is a dropout-on running average and is not comparable with dev. The 3 DeBERTa checkpoints from Phase 1 had been overwritten by the DistilBERT run (same `checkpoints/` folder), so DeBERTa was retrained for 6 epochs into its own folder (`--ckpt-dir checkpoints_deberta_e6 --experiment`, 3,018 s); `finetune.py` now takes `--ckpt-dir`.
+- **DeBERTa-v3-small, 6 epochs** (`results/overfit_deberta-v3-small_e6.json`, `.png`):
+  - Train F1 climbs 0.81 to 0.95 while dev F1 peaks at epoch 4 (0.810) and then falls (0.797 at epoch 6). The train/dev gap grows from 0.03 to 0.16.
+  - Dev loss bottoms out at epoch 2 (0.514) and rises to 0.772. The model keeps getting more confident after it stops getting more accurate, and dev ECE grows from 0.03 to 0.15.
+  - eval_v1 F1 peaks at epoch 3 (0.805).
+- **DistilBERT, 3 epochs** (`results/overfit_distilbert-base-uncased.json`): the same pattern, earlier. Dev loss is lowest at epoch 2 (0.520) and up at epoch 3 (0.586); eval_v1 F1 is 0.796 at epoch 2 and 0.792 at epoch 3. Selecting by dev F1 picked epoch 3 by +0.003.
+- **Verdict:** the production classifier (3 epochs, linear decay to zero) sits where label accuracy has peaked but probabilities are already overconfident. That is **mild overfitting, mostly in calibration, not in labels**: another epoch or two would start costing F1, and stopping at epoch 2 would trade about 0.01 F1 for better probabilities.
+- **Decision:** keep the model and its labels; fix the probabilities with temperature scaling (D3.2). For future training runs, select the checkpoint on dev loss and F1 together and keep each run's checkpoints in its own folder.
+
+## 2026-12-19 D3.2: Calibrate the classifier's routing confidence (temperature scaling)
+
+- **Method:** `eval/calibrate.py` fits one temperature T on dev by minimising NLL (grid over 0.5 to 5). Only the confidence used by the cascade changes, `softmax(logits / T)` at the chosen label; the classifier's labels (weighted argmax of raw probabilities) are unchanged. Stored in `models/clf_deberta-v3-small/calibration.json` and applied in `Classifier.predict`.
+- **Result:** T = 1.55.
+  - **Routing-confidence ECE on eval_v1:** 0.077 → 0.020. Mean confidence 0.87 → 0.81, against an actual accuracy of 0.80.
+  - **NLL:** 0.548 → 0.485.
+  - **Against rater fractions (eval_scores_v1):** barely changes (ECE 0.41 → 0.39; borderline posts scored near 0 or 1, 66% → 46%). That gap is the label convention (labels thresholded at 50% of raters), not overconfidence, and a single temperature cannot fix it.
+
+## 2026-12-19 D3.3: Keep the eval labels; record the label convention as a caveat
+
+- **Finding:** in a blind audit of 50 gold toxic and harassment posts from eval_v1's main slice, a literal reading of POLICY.md agreed with the gold label on 19 (38%). The gold labels follow the source raters' convention: a post counts at 50% of raters, Jigsaw's `insult` flag decides harassment, and a lot of blunt criticism is labelled abusive (docs/ERROR_ANALYSIS.md).
+- **Decision:** eval_v1 stays frozen and unchanged. Relabelling it from one coder's reading would remove the comparison with the classifier, which was trained on the same convention, and would break the frozen-set rule. The caveat is in DATA.md and next to the results: eval_v1 measures agreement with the crowd convention, so a system that follows POLICY.md literally is capped below 1.0, and the LLM pipelines pay for this more than the classifier does.
+- **Later option:** a small, double-coded policy-literal eval set (eval_policy_v1) would measure policy adherence directly. Not in this project's budget.
+
+## 2026-12-19 D3.4: agent_v2, and a client-side fallback for "required" tool calls
+
+- **Changes, from the top two causes in the error analysis:**
+  - a `similar_examples` tool: kNN over train-split TF-IDF word and character vectors, 6 neighbours with label and similarity (`mod/retrieval.py`);
+  - a 4-step targeting procedure in the prompt;
+  - a rule to prefer the classifier when it is 0.9 or more confident;
+  - at least one tool call before deciding.
+- **Development:** on a 400-post stratified dev sample only. eval_v1 was run once with the final version.
+- **Blocker (GUIDE T12):** llama-server b13468 with Qwen3-4B's chat template accepts `tool_choice: "required"` but does not enforce it; responses were byte-identical to `"auto"`. Building a newer llama.cpp would mean changing the serving project's binary, which is read-only to this project.
+- **Fallback:** when v2 answers round 0 without a tool call, the client runs every tool and sends the results as a user message before the final answer (`path: agent:auto_evidence`, 5% of posts). The request still carries `tool_choice: "required"`, so a server that enforces it needs no code change.
+- **Result:** +0.023 macro F1 over v1 [0.012, 0.034], still 0.021 below the classifier [0.008, 0.033]. Neutral identity mentions got worse (0.74 → 0.63).
+
+## 2026-12-19 D3.5: What the CI gate runs, and how it gets the classifier
+
+- **Subset:** 200 posts from eval_v1, 50 per label, seed 20261219 (`data/eval/ci_subset_v1.txt`). 50 per label is the smallest size where a two-post change in recall (0.04) is the margin, and it keeps the committed cache small (5.4 MB).
+- **Margins:** fail if macro F1 drops more than 0.02 or any label's recall more than 0.04 against `results/ci_baseline.json`. Replays are deterministic, so any drop is a real change, not sampling noise.
+- **Classifier, real on CPU:** model weights are never committed (rule 4). The workflow downloads them from a GitHub release asset (`classifier-v1`, with a sha256 check) once the repo is pushed and the user publishes the release. Without the asset, the gate replays the classifier's recorded probabilities (`cache/ci/classifier_probs.jsonl`) and says so in the report. The CPU and GPU outputs give the same labels on the subset (0.827 both ways).
+- **LLM pipelines, replayed:** `cache/ci/llm` holds the subset's responses, copied from the full runs through the read-through cache (`--refresh`). A prompt or request change that is not refreshed is a cache miss, and a miss fails the gate with instructions. The agent's tool outputs (classifier score, kNN neighbours) are replayed from `cache/ci/tool_outputs.jsonl`, because tiny CPU vs GPU float differences would change the request bytes and miss the cache.
+- **Known limit:** the gate only re-checks recorded answers. It catches code and prompt changes, but an LLM quality change shows up only when someone runs `--refresh` with the local servers, which also rewrites the baseline. So a PR that changes `results/ci_baseline.json` needs a human look at the diff. `eval.full` (history.csv) is the slower full-set check.
+- **Text in the cache:** the cached requests contain the 200 subset posts, which are already committed as part of the frozen eval set.
+
+## 2026-12-19 D3.6: Cascade threshold: none (classifier alone) on eval_v1
+
+- **Data:** the calibrated sweep (`results/sweep.csv`) is computed offline from the full per-post runs. It is exact, because a cascade's answer for each post is either the classifier's or the fallback's recorded answer.
+- **Result:** no threshold beats the classifier alone (0.812) for any fallback (agent v1, agent v2, d3:4b).
+  - The best cascades are at 0.4 (2% escalated, 0.810).
+  - Agent v2 at 0.5 (9% escalated): 0.804, adding 0.0013 $/1k local energy.
+- **Decision:** the Phase 4 service defaults to the classifier alone. The cascade stays available as an option (default threshold 0.5, agent v2), for platforms that want an explanation on uncertain posts or a policy-literal second opinion. That is a product choice, not an accuracy gain on this eval set.
