@@ -115,3 +115,30 @@ A dated log of every choice: the options considered, the choice, and why. Phase 
   - Both models run on all of eval_v1 and eval_scores_v1 through the same harness. Their probabilities are exactly what the spectrum and calibration analysis needs, and they are a natural cascade step between the classifier and the generative agent.
   - **Fairness to the other LLMs:** they run in Ollama (GGUF Q8_0), not llama-server, because the `/v1/systemone` endpoint and d3's prompt renderer exist only in Ollama. Latency is measured the same way, client-side wall clock with the model kept loaded (`keep_alive`).
   - **Short context:** the full POLICY.md (about 1,500 tokens) does not fit tev1, so these models get a condensed policy, recorded as its own prompt version.
+
+## 2026-12-19 D2.1: LLM runtime for Phase 2
+
+- **Server:** the serving project's existing `llama-server.exe` (b13468, ROCm build) and its existing Qwen3-4B-Instruct-2507 Q4_K_M GGUF, started read-only by `scripts/start-llm.ps1` on port **8081** (the serving project uses 8080). Options: `-ngl 99 -fa on --jinja --metrics -np 8 -c 32768` (8 slots of 4,096 tokens). Nothing in the serving repo is modified; the PID file and log live in this repo's `results/raw/`.
+- **Structured output:** every final verdict uses `response_format: json_schema` (strict). llama-server turns the schema into a grammar, so the model cannot emit malformed JSON; the Pydantic check and one retry still run, to catch out-of-range values or a truncated reply. A second failure is a counted `invalid` prediction (scored as wrong for every label).
+- **Determinism:** temperature 0, seed 20261219. With 8 parallel slots, llama.cpp batches requests together, which can change floating-point sums, so a rerun without the cache can differ on a few borderline posts. The response cache makes reruns exact.
+- **Agent design:** plain Python loop, at most 3 tool rounds, tools take no arguments (they always act on the post being moderated, so the model cannot be steered by text in the post into looking at something else). After the tool rounds a final grammar-constrained call returns the verdict.
+
+## 2026-12-19 D2.2: Response cache
+
+- **Key:** SHA-256 of the endpoint kind plus the full request body (model, messages, tools, schema, sampling settings), with sorted keys. A changed prompt, model or setting is a cache miss by construction; the prompt version and hash are also saved in every run record.
+- **Storage:** one small JSON per response under `cache/llm/` (gitignored). For the CI gate (Phase 3) the entries for the 200-post subset will be copied to `cache/ci/` and committed, and CI runs with `--replay` (a miss fails the job instead of calling a model).
+- **Latency on a hit:** the stored latency of the original call is reported, so a replayed run keeps its real latency numbers. Local energy cost is only computed for runs where most responses were fresh.
+- **Cascade:** the cascade run uses its own cache folder (`cache/llm-cascade/`) so that its energy and wall time are measured on fresh calls rather than replayed from the agent run.
+
+## 2026-12-19 D2.3: Cost per 1,000 posts (no paid API is used)
+
+- **No paid service is called anywhere in this project.** All models run locally. The "hosted" column only applies a public reference price to the measured token counts, to show what the same workload would cost on a hosted small model.
+- **Local energy, estimated (blocker recorded):** the brief asks for GPU power from amd-smi or rocm-smi. Neither ships for native Windows, and Windows exposes no GPU power counter. Fallback (rule 8):
+  - GPU power is modelled from the Windows "GPU Engine" compute and 3D utilization counter: `gpu_w = 15 W idle + (304 W board power - 15 W) x utilization`. Board power 304 W is AMD's figure for the RX 9070 XT (checked 2026-12-19); 15 W idle is an assumption.
+  - CPU package power is measured from the RAPL "Energy Meter" counter (Intel Core Ultra 7 270K Plus).
+  - A fixed 30 W covers board, RAM, SSD and fans (assumption).
+  - Wall power = DC power / 0.90 (ASRock SL-850G, 80 Plus Gold, at this 20 to 50% load).
+  - Rate: **$0.1591/kWh**, Texas residential average for August 2026 (EIA Electric Power Monthly table 5.6.B), checked 2026-12-19. Configurable in `eval/cost.py`.
+  - Utilization is an imperfect proxy for power (memory-bound decoding draws less than compute-bound work at the same utilization), so the local figure is an order-of-magnitude estimate. It is still useful for comparing pipelines on the same machine.
+  - The whole run's wall time is used (not the sum of per-post latencies), so concurrency is credited.
+- **Hosted reference:** Claude Haiku 5.5 at $0.10 per million input tokens and $0.50 per million output tokens (Anthropic's model pricing table, cached 2026-11-03, checked 2026-12-19). Token counts come from Qwen's tokenizer, so this is an approximation. For the decision models only input tokens are reported.

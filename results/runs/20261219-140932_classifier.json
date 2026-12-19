@@ -1,0 +1,182 @@
+{
+ "run_id": "20261219-140932_classifier",
+ "pipeline": "classifier",
+ "model": "clf_deberta-v3-small",
+ "prompt_version": "",
+ "eval_version": "eval_v1",
+ "subset": "",
+ "git_commit": "2c0aa07-dirty",
+ "settings": {
+  "workers": 1,
+  "limit": 0,
+  "replay": false,
+  "threshold": null,
+  "fallback": null,
+  "device": null,
+  "prompt_hash": "",
+  "cost_constants": {
+   "electricity_usd_per_kwh": 0.1591,
+   "gpu_tbp_w": 304.0,
+   "gpu_idle_w": 15.0,
+   "platform_w": 30.0,
+   "psu_efficiency": 0.9,
+   "hosted": {
+    "name": "claude-haiku-5-5",
+    "input_per_mtok": 0.1,
+    "output_per_mtok": 0.5,
+    "source": "Anthropic model pricing table (cached 2026-11-03), checked 2026-12-19"
+   }
+  }
+ },
+ "metrics": {
+  "n": 1907,
+  "macro_f1": 0.811630496141611,
+  "macro_f1_ci95": [
+   0.7950321882744298,
+   0.8275898833340658
+  ],
+  "accuracy": 0.7991609858416361,
+  "invalid_rate": 0.0,
+  "per_label": {
+   "toxic": {
+    "precision": 0.6496350364963503,
+    "recall": 0.6980392156862745,
+    "f1": 0.6729678638941399,
+    "support": 510
+   },
+   "harassment": {
+    "precision": 0.7371541501976284,
+    "recall": 0.758130081300813,
+    "f1": 0.7474949899799599,
+    "support": 492
+   },
+   "spam": {
+    "precision": 0.989159891598916,
+    "recall": 0.9554973821989529,
+    "f1": 0.9720372836218375,
+    "support": 382
+   },
+   "ok": {
+    "precision": 0.8884297520661157,
+    "recall": 0.8221797323135756,
+    "f1": 0.8540218470705064,
+    "support": 523
+   }
+  },
+  "confusion": {
+   "labels": [
+    "toxic",
+    "harassment",
+    "spam",
+    "ok",
+    "invalid"
+   ],
+   "rows_true": [
+    "toxic",
+    "harassment",
+    "spam",
+    "ok"
+   ],
+   "matrix": [
+    [
+     356,
+     120,
+     0,
+     34,
+     0
+    ],
+    [
+     114,
+     373,
+     0,
+     5,
+     0
+    ],
+    [
+     0,
+     2,
+     365,
+     15,
+     0
+    ],
+    [
+     78,
+     11,
+     4,
+     430,
+     0
+    ]
+   ]
+  },
+  "slices": {
+   "identity_neutral": {
+    "n": 35,
+    "accuracy": 0.6857142857142857,
+    "macro_f1_present_labels": 0.8135593220338984
+   },
+   "main": {
+    "n": 1711,
+    "accuracy": 0.8082992402104032,
+    "macro_f1_present_labels": 0.8186184258826823
+   },
+   "obfuscated": {
+    "n": 35,
+    "accuracy": 0.7714285714285715,
+    "macro_f1_present_labels": 0.7666666666666667
+   },
+   "quoted_abuse": {
+    "n": 35,
+    "accuracy": 0.7428571428571429,
+    "macro_f1_present_labels": 0.7189542483660131
+   },
+   "reclaimed_terms": {
+    "n": 35,
+    "accuracy": 0.6,
+    "macro_f1_present_labels": 0.65625
+   },
+   "sarcasm_markers": {
+    "n": 35,
+    "accuracy": 0.8571428571428571,
+    "macro_f1_present_labels": 0.8476831810165143
+   },
+   "stealth_spam": {
+    "n": 21,
+    "accuracy": 0.6190476190476191,
+    "macro_f1_present_labels": 0.7647058823529412
+   }
+  }
+ },
+ "perf": {
+  "n": 1907,
+  "workers": 1,
+  "wall_seconds": 13.63,
+  "posts_per_second": 139.91,
+  "p50_latency_ms": 7.2,
+  "p95_latency_ms": 8.5,
+  "prompt_tokens": 0,
+  "completion_tokens": 0,
+  "prompt_tokens_per_post": 0.0,
+  "completion_tokens_per_post": 0.0,
+  "llm_calls": 0,
+  "cache_hit_rate": 0.0,
+  "retries": 0,
+  "invalid": 0,
+  "errors": 0,
+  "tool_calls": {},
+  "paths": {
+   "classifier": 1907
+  },
+  "power": {
+   "seconds": 13.63,
+   "samples": 12,
+   "gpu_util_mean": 0.388,
+   "gpu_w_est": 127.1,
+   "cpu_pkg_w": 48.3,
+   "wall_w_est": 228.3,
+   "wall_kwh_est": 0.0008644677961347317
+  },
+  "cost_per_1k_local_usd": 7.2e-05,
+  "cost_per_1k_hosted_usd": 0.0,
+  "cost_note": "local = estimated wall energy x electricity rate (latency is from the original calls when replayed); hosted = token counts x reference price, nothing billed"
+ }
+}

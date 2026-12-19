@@ -20,7 +20,12 @@ A lab notebook. Every step lists what was done and why, the exact commands (fail
   - [1.7 Baseline 2: fine-tuned DeBERTa-v3-small](#17-baseline-2-fine-tuned-deberta-v3-small)
   - [1.8 Scores on a spectrum: eval_scores_v1](#18-scores-on-a-spectrum-eval_scores_v1)
   - [1.9 Baseline table](#19-baseline-table)
-- Phase 2: Agent and eval harness (not started)
+- [Phase 2: Agent and eval harness](#phase-2-agent-and-eval-harness)
+  - [2.1 Start the local LLM server](#21-start-the-local-llm-server)
+  - [2.2 Schema, prompts, tools and pipelines](#22-schema-prompts-tools-and-pipelines)
+  - [2.3 Harness, cache and cost](#23-harness-cache-and-cost)
+  - [2.4 Tests](#24-tests)
+  - [2.5 First full runs](#25-first-full-runs)
 - Phase 3: Compare, error analysis, CI gate (not started)
 - Phase 4: API, container, write-up (not started)
 - Troubleshooting (filled in as problems come up)
@@ -453,6 +458,141 @@ Paired differences: DeBERTa minus DistilBERT +0.019 [+0.005, +0.033]; DeBERTa mi
 
 **Phase 1 stop.** Waiting for the user's "continue".
 
+## Phase 2: Agent and eval harness
+
+No paid API is used in this phase or anywhere else in the project. Every model runs on this PC; the "hosted" cost column is a reference price applied to token counts (DECISIONS D2.3).
+
+### 2.1 Start the local LLM server
+
+**What and why.** The LLM pipelines need an OpenAI-compatible server. The serving project already has a ROCm build of llama-server and the Qwen3-4B Q4_K_M weights; the brief allows starting that binary with those files from a script kept in this repo, without touching the serving repo. Port 8081 avoids the serving project's 8080.
+
+**Commands** (PowerShell, repo root):
+
+```powershell
+.\scripts\start-llm.ps1 -Model qwen3-4b          # -Port 8081 -Slots 8 -Ctx 32768 by default; waits for /health
+# check structured output and tool calling before writing any pipeline code:
+curl.exe -s http://127.0.0.1:8081/v1/chat/completions -H "content-type: application/json" -d "@scratch_schema_test.json"   # returned {"label": ...} matching the schema
+curl.exe -s http://127.0.0.1:8081/v1/chat/completions -H "content-type: application/json" -d "@scratch_tool_test.json"     # returned a tool_calls entry for check_links
+.\scripts\stop-llm.ps1                            # stops only the PID this repo started
+```
+
+**Files.** `scripts/start-llm.ps1` (puts the serving venv's ROCm DLL folders on PATH for this process only, starts `llama-server.exe -dev ROCm0 -ngl 99 -fa on --jinja --metrics`, logs to `results/raw/`, writes a PID file), `scripts/stop-llm.ps1`.
+
+**Verify.** `curl.exe -s http://127.0.0.1:8081/health` returns `{"status":"ok"}`.
+
+**Concepts.**
+
+- **Grammar-constrained decoding:** llama-server converts a JSON schema into a grammar and, at each step, only allows tokens that keep the output valid. Malformed JSON becomes impossible; values can still be wrong, which is why Pydantic still validates.
+- **Slots:** `-np 8` splits the 32k context into 8 independent 4k sequences that are decoded together in one batch, so 8 concurrent requests cost far less than 8x one request.
+
+### 2.2 Schema, prompts, tools and pipelines
+
+**What and why.** Every pipeline returns the same `Result` (label, confidence, scores, reason, policy section, tools used, tokens, latency, retries, invalid flag), so the harness can compare them directly.
+
+**Files.**
+
+- `mod/schema.py`: `Verdict` (what the LLM must produce) and its explicit JSON schema; `Result`.
+- `mod/prompts.py`: versioned prompts. `plain_v1` = POLICY.md + the 8 hand-picked train examples in `prompts/fewshot_v1.jsonl` (chosen from masked previews after random picks turned up label noise). `agent_v1` = policy + tool descriptions. `decision_v1` = a condensed policy for the short-context decision models. Each pipeline also records a hash of its full prompt.
+- `mod/tools.py`: `match_terms` (abusive, threat, slur and spam terms, with de-obfuscation of leetspeak, spaced letters and masked letters), `check_links` (URLs, bare domains and phone numbers, with offline flags for shorteners, IP hosts, suspicious TLDs, well-known sites and promo patterns), `classifier_score`. All offline and deterministic, and none of them echoes the post back.
+- `mod/llm.py`: chat client (temperature 0, seed 20261219), Ollama decision client, response cache.
+- `mod/pipelines.py`: `Classifier`, `PlainPrompt`, `Agent` (at most 3 tool rounds, then a constrained final verdict), `Decision`, `Cascade` (classifier first; escalate when its top probability is under the threshold).
+
+**Concepts.**
+
+- **Agent loop:** the model gets the post and a list of tools; each round it either calls tools (the code runs them and appends the results) or stops. The final answer is a separate grammar-constrained call, so tool use never breaks the output format.
+- **Invalid-output fallback:** one retry with a "reply with only the JSON" nudge, then the prediction is recorded as `invalid` and scored as wrong. Counting it (instead of silently guessing a label) keeps the metric honest.
+
+### 2.3 Harness, cache and cost
+
+**What and why.** One command runs any pipeline on a frozen eval set (or a subset) and saves everything needed to compare runs later.
+
+**Commands** (Git Bash, repo root):
+
+```bash
+export PYTHONUTF8=1; P=.venv-train/Scripts/python.exe
+$P -m eval.cli run --pipeline plain --limit 12 --workers 4        # smoke test on 12 label-stratified posts
+$P -m eval.cli run --pipeline agent --limit 12 --workers 4
+# FAILED (silently): the first 40-post classifier smoke run got no power samples, because PowerShell takes
+#   1 to 2 s to start and the run took 0.3 s -> the sampler now waits for its first reading (Troubleshooting T8)
+# the smoke runs were deleted from results/ afterwards
+```
+
+**Files.**
+
+- `eval/cli.py`: `python -m eval.cli run --pipeline {classifier,plain,agent,decision,cascade} [--model] [--eval eval_v1|eval_scores_v1] [--subset ids.txt] [--limit N] [--workers N] [--replay] [--cache-dir]`. Runs posts in a thread pool, then saves `results/runs/<id>.json` (metrics, perf, settings, prompt hash, cost constants, git commit), `results/preds/<id>.jsonl` (one line per post with label, prediction, scores, path, tools, reason, latency) and a row in `results/summary.csv`. On `eval_scores_v1` it writes `results/scores/<id>.json` with the spectrum metrics.
+- `eval/cost.py`: `PowerSampler` (a child PowerShell reads the GPU Engine compute utilization and the RAPL CPU package power once a second), local energy cost and hosted reference cost per 1,000 posts.
+- `scripts/run_phase2.sh`: the full Phase 2 run list.
+
+**Cost constants** (all in `eval/cost.py`, sources in DECISIONS D2.3): electricity $0.1591/kWh (Texas residential average, August 2026, EIA Electric Power Monthly 5.6.B, checked 2026-12-19); GPU 304 W board power (AMD, checked 2026-12-19) and 15 W idle (assumption); 30 W rest of system (assumption); PSU 90% efficient (80 Plus Gold); hosted reference Claude Haiku 5.5 at $0.10 / $0.50 per million input / output tokens (Anthropic pricing table cached 2026-11-03, checked 2026-12-19). **Blocker recorded:** no GPU power counter exists on native Windows, so GPU power is estimated from utilization.
+
+**Concepts.**
+
+- **Response cache:** the key is a SHA-256 of the full request body. Same prompt, model and settings means the same key, so reruns are free and exact; any change is a miss. CI (Phase 3) will replay committed cache entries instead of running an LLM.
+- **Cost per 1,000 posts from wall time:** energy is the average wall power times the whole run's duration, divided by the posts processed. Concurrency therefore lowers cost per post, as it would in production.
+
+### 2.4 Tests
+
+**Commands.**
+
+```bash
+PYTHONUTF8=1 .venv-train/Scripts/python.exe -m pytest -q
+```
+
+**Files.** `tests/test_agent_parts.py` (18 tests): the Verdict schema accepts valid and rejects out-of-range or unknown values; the JSON schema matches the Pydantic fields and is flat; `match_terms` finds plain and obfuscated terms and stays quiet on clean text; `check_links` flags shorteners, suspicious TLDs, phone numbers and well-known sites; tools never echo the post; the cache hits on an identical request, misses on any change, ignores key order and raises in replay mode; invalid JSON is retried once and then counted as invalid; the cost formulas. HTTP is mocked with `httpx.MockTransport`, so no server is needed.
+
+**Verify.** 35 tests pass (17 from Phase 1, 18 new).
+
+### 2.5 First full runs
+
+**What and why.** Every pipeline on all 1,907 posts of eval_v1 and the LLM pipelines on the 800 posts of eval_scores_v1, with fresh (uncached) calls so latency and energy are real.
+
+**Commands** (Git Bash, repo root):
+
+```bash
+bash scripts/run_phase2.sh > results/raw/phase2_runs.log 2>&1     # classifier, plain, agent, cascade, then scores (about 60 min)
+# llama-server and Ollama would compete for the GPU, so the decision models ran after stopping llama-server:
+powershell -File scripts/stop-llm.ps1
+for m in d3:4b tev1:4b; do
+  $P -m eval.cli run --pipeline decision --model $m --workers 4
+  $P -m eval.cli run --pipeline decision --model $m --eval eval_scores_v1 --workers 4
+done
+```
+
+**Result on eval_v1** (1,907 posts; latency is per post, client side, with the stated concurrency; cost per 1,000 posts):
+
+| Pipeline | macro F1 [95% CI] | toxic | harassment | spam | ok | invalid | p50 / p95 latency | tokens per post (in + out) | local energy $/1k | hosted reference $/1k |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Classifier (DeBERTa-v3-small, GPU) | 0.812 [0.795, 0.828] | 0.67 | 0.75 | 0.97 | 0.85 | 0.0% | 7.2 ms / 8.5 ms | 0 | 0.0001 | 0.000 |
+| Plain prompt (Qwen3-4B) | 0.644 [0.624, 0.664] | 0.46 | 0.50 | 0.94 | 0.67 | 0.0% | 1.81 s / 2.29 s | 1506 + 110 | 0.0035 | 0.206 |
+| Agent (Qwen3-4B + 3 tools) | 0.768 [0.749, 0.785] | 0.60 | 0.70 | 0.97 | 0.80 | 0.0% | 6.64 s / 8.84 s | 5382 + 294 | 0.0129 | 0.685 |
+| Cascade: classifier, then agent below 0.9 | 0.789 [0.771, 0.805] | 0.62 | 0.73 | 0.97 | 0.84 | 0.0% | 8.8 ms / 8.35 s | 2146 + 121 | 0.0054 | 0.275 |
+| Decision model d3:4b (Ollama) | 0.636 [0.617, 0.654] | 0.43 | 0.43 | 0.97 | 0.71 | 0.0% | 570 ms / 672 ms | 758 + 0 | 0.0030 | 0.076 |
+| Decision model tev1:4b (Ollama) | 0.548 [0.530, 0.564] | 0.15 | 0.49 | 0.95 | 0.60 | 0.0% | 508 ms / 538 ms | 836 + 0 | 0.0026 | 0.084 |
+
+Concurrency: classifier 1 worker, Qwen3-4B 8, decision models 4. The cascade's p50 is the classifier's (62% of posts stop there); its p95 is the agent's. Local energy is an estimate (D2.3); the hosted column is a reference price, nothing was billed.
+
+**Spectrum results on eval_scores_v1** (abuse score against the rater fraction):
+
+| Model | Spearman all / borderline | anchor AUC | ECE | borderline scored near 0 or 1 |
+|---|---|---|---|---|
+| DeBERTa-v3-small (Phase 1) | 0.675 / 0.533 | 0.974 | 0.410 | 66% |
+| Plain prompt (self-reported score) | 0.405 / 0.301 | 0.829 | 0.511 | 52% |
+| Agent (self-reported score) | 0.482 / 0.377 | 0.885 | 0.411 | 25% |
+| d3:4b (probability of 'abusive') | 0.516 / 0.392 | 0.902 | 0.108 | 13% |
+| tev1:4b (probability of 'abusive') | 0.447 / 0.340 | 0.869 | 0.200 | 4% |
+
+**Reading it.**
+
+- **The fine-tuned classifier is still the best labeller** and by far the cheapest and fastest. Qwen3-4B with the policy alone (plain) is 0.17 macro F1 behind it; tools close most of that gap (agent 0.768).
+- **The toxic vs harassment boundary is where the LLMs lose.** The plain prompt splits those two almost at random (209 toxic posts called harassment, 208 the other way). That boundary comes from how the sources were mapped (DATA.md), which the classifier learned from 120k examples and the LLM only sees through the policy text. This is the first item for the Phase 3 error analysis.
+- **Reclaimed terms:** the plain prompt gets 3% right; it reacts to the word. The agent gets 34%, the classifier 60%.
+- **Where the agent beats the classifier:** identity mentions without abuse (0.74 vs 0.69), sarcasm markers (0.91 vs 0.86), obfuscated abuse (0.80 vs 0.77).
+- **The cascade (threshold 0.9) is worse than the classifier alone.** It escalated 733 posts (38%); on those posts the agent was right 54% of the time and the classifier 60%. The posts the classifier is unsure about are hard (or mislabelled) for everyone, and the classifier's confidence is not calibrated (Phase 1). Phase 3 calibrates first, then sweeps the threshold.
+- **Decision models are fast and well calibrated but weak labellers.** d3:4b answers in about 0.6 s (4 concurrent) with no generation at all. Its labels confuse toxic with harassment and ok, but its abuse probability is the best-calibrated score of any model so far (ECE 0.11, against 0.41 for DeBERTa), which makes it a candidate for the score output and for routing. tev1:4b is weaker on both (toxic F1 0.15: it sends most toxic posts to harassment or ok).
+- **LLM self-reported scores are inflated:** the plain prompt gives clearly fine posts an average abuse score of 0.42.
+
+**Phase 2 stop.** Waiting for the user's "continue".
+
 ## Troubleshooting
 
 | # | Symptom | Cause | Fix | Step |
@@ -464,3 +604,7 @@ Paired differences: DeBERTa minus DistilBERT +0.019 [+0.005, +0.033]; DeBERTa mi
 | T6 | pip crashes with `UnicodeEncodeError ... cp1252` | pip's progress output contains a character the console code page cannot print | `PYTHONUTF8=1` | 1.6 |
 | T7 | `DNNL does not support bf16/f16 backward` when training on CPU | transformers 5 loads checkpoints in their stored dtype | `from_pretrained(..., dtype=torch.float32)` | 1.6 |
 | T3 | `datasets` cannot load HateXplain | datasets 5.x dropped loading scripts | Use the Hub's `refs/convert/parquet` branch | 1.2 |
+| T8 | Power sampler returns no samples on short runs | PowerShell takes 1 to 2 s to start | `PowerSampler` waits for the first sample before timing starts | 2.3 |
+| T9 | `results/summary.csv` had mixed CRLF and LF lines | Python's csv writer defaults to `\r\n` | `csv.DictWriter(..., lineterminator="\n")`, file normalised | 2.3 |
+| T10 | Classifier p50 latency 46 ms in a threaded smoke run (7 ms alone) | 8 threads queue on the one GPU lock | Measure the classifier with `--workers 1` | 2.5 |
+| T11 | No GPU power reading on Windows | amd-smi / rocm-smi not shipped for native Windows; no Windows GPU power counter | Estimate from GPU utilization x board power (DECISIONS D2.3) | 2.3 |

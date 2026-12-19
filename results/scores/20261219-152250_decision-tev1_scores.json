@@ -1,0 +1,156 @@
+{
+ "run_id": "20261219-152250_decision-tev1_scores",
+ "pipeline": "decision-tev1",
+ "model": "tev1:4b",
+ "prompt_version": "decision_v1",
+ "eval_version": "eval_scores_v1",
+ "git_commit": "2c0aa07-dirty",
+ "settings": {
+  "workers": 4,
+  "limit": 0,
+  "replay": false,
+  "threshold": null,
+  "fallback": null,
+  "device": null,
+  "prompt_hash": "9529cca7f4cf",
+  "cost_constants": {
+   "electricity_usd_per_kwh": 0.1591,
+   "gpu_tbp_w": 304.0,
+   "gpu_idle_w": 15.0,
+   "platform_w": 30.0,
+   "psu_efficiency": 0.9,
+   "hosted": {
+    "name": "claude-haiku-5-5",
+    "input_per_mtok": 0.1,
+    "output_per_mtok": 0.5,
+    "source": "Anthropic model pricing table (cached 2026-11-03), checked 2026-12-19"
+   }
+  }
+ },
+ "metrics": {
+  "n": 800,
+  "spearman_all": 0.446857448256317,
+  "spearman_borderline": 0.3400923805872105,
+  "auc_anchor_ok_vs_toxic": 0.8686,
+  "calibration_all": {
+   "ece": 0.19961739734228934,
+   "mae": 0.2375928462446408,
+   "bins": [
+    {
+     "lo": 0.0,
+     "hi": 0.1,
+     "n": 84,
+     "mean_pred": 0.047251492624285595,
+     "mean_rater_fraction": 0.1329928602845896
+    },
+    {
+     "lo": 0.1,
+     "hi": 0.2,
+     "n": 83,
+     "mean_pred": 0.15059553455952987,
+     "mean_rater_fraction": 0.19250964265630907
+    },
+    {
+     "lo": 0.2,
+     "hi": 0.30000000000000004,
+     "n": 94,
+     "mean_pred": 0.2482326439063042,
+     "mean_rater_fraction": 0.23667447261036711
+    },
+    {
+     "lo": 0.30000000000000004,
+     "hi": 0.4,
+     "n": 79,
+     "mean_pred": 0.35012700323902873,
+     "mean_rater_fraction": 0.22168228284844868
+    },
+    {
+     "lo": 0.4,
+     "hi": 0.5,
+     "n": 114,
+     "mean_pred": 0.4525188227589535,
+     "mean_rater_fraction": 0.28687807616957445
+    },
+    {
+     "lo": 0.5,
+     "hi": 0.6000000000000001,
+     "n": 98,
+     "mean_pred": 0.5519299410701566,
+     "mean_rater_fraction": 0.32207857627345593
+    },
+    {
+     "lo": 0.6000000000000001,
+     "hi": 0.7000000000000001,
+     "n": 107,
+     "mean_pred": 0.6499856334885393,
+     "mean_rater_fraction": 0.3227897250206671
+    },
+    {
+     "lo": 0.7000000000000001,
+     "hi": 0.8,
+     "n": 70,
+     "mean_pred": 0.7501516568866469,
+     "mean_rater_fraction": 0.33058857821992466
+    },
+    {
+     "lo": 0.8,
+     "hi": 0.9,
+     "n": 53,
+     "mean_pred": 0.8496546639122993,
+     "mean_rater_fraction": 0.4011566099130882
+    },
+    {
+     "lo": 0.9,
+     "hi": 1.0,
+     "n": 18,
+     "mean_pred": 0.9322232050534492,
+     "mean_rater_fraction": 0.475505562292205
+    }
+   ]
+  },
+  "borderline_confident_rate": 0.04,
+  "mean_score_by_group": {
+   "anchor_ok": 0.23064510257974835,
+   "anchor_toxic": 0.5753085950670345,
+   "borderline_0.1-0.2": 0.34851943782986566,
+   "borderline_0.2-0.3": 0.42222045412854364,
+   "borderline_0.3-0.4": 0.5138854732317464,
+   "borderline_0.4-0.5": 0.5581357043453615
+  },
+  "spearman_targeted_all": 0.40636282851793176,
+  "missing_scores": 0
+ },
+ "perf": {
+  "n": 800,
+  "workers": 4,
+  "wall_seconds": 104.95,
+  "posts_per_second": 7.62,
+  "p50_latency_ms": 521.6,
+  "p95_latency_ms": 553.8,
+  "prompt_tokens": 728812,
+  "completion_tokens": 0,
+  "prompt_tokens_per_post": 911.0,
+  "completion_tokens_per_post": 0.0,
+  "llm_calls": 800,
+  "cache_hit_rate": 0.0,
+  "retries": 0,
+  "invalid": 0,
+  "errors": 0,
+  "tool_calls": {},
+  "paths": {
+   "decision": 800
+  },
+  "power": {
+   "seconds": 104.95,
+   "samples": 99,
+   "gpu_util_mean": 0.9241,
+   "gpu_w_est": 282.1,
+   "cpu_pkg_w": 103.4,
+   "wall_w_est": 461.6,
+   "wall_kwh_est": 0.013457336653067514
+  },
+  "cost_per_1k_local_usd": 0.002676,
+  "cost_per_1k_hosted_usd": 0.091102,
+  "cost_note": "local = estimated wall energy x electricity rate (latency is from the original calls when replayed); hosted = token counts x reference price, nothing billed"
+ }
+}
