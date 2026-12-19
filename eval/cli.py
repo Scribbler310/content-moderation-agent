@@ -1,0 +1,186 @@
+"""Run any pipeline on a frozen eval set and save the run.
+
+Examples (repo root, .venv-train python):
+  python -m eval.cli run --pipeline classifier
+  python -m eval.cli run --pipeline plain --model qwen3-4b --limit 40
+  python -m eval.cli run --pipeline agent --model qwen3-4b --workers 8
+  python -m eval.cli run --pipeline decision --model d3:4b --workers 2
+  python -m eval.cli run --pipeline cascade --fallback agent --model qwen3-4b --threshold 0.9
+  python -m eval.cli run --pipeline plain --eval eval_scores_v1        # scoring metrics instead of labels
+  python -m eval.cli run --pipeline plain --replay                      # cache only; fail on a miss (CI)
+
+Every LLM response is cached (cache/llm/), so a rerun of the same prompt version is free.
+Local cost is only computed when most responses were fresh (a replayed run has no real energy use).
+No paid API is called anywhere: the hosted cost is a reference price applied to the token counts.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+import time
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+import numpy as np
+
+from eval import cost
+from eval.metrics import report
+from eval.runs import RESULTS, git_commit, load_eval, save_run
+from eval.scoring import score_report
+
+
+def build(a):
+    from mod.llm import Cache, Client, DECISION_BASE_URL, LLM_BASE_URL
+    from mod import pipelines as P
+    cache = Cache(Path(a.cache_dir) if a.cache_dir else None, read_only=a.replay)
+
+    def llm(kind):
+        if kind == "decision":
+            return P.Decision(Client(a.model, DECISION_BASE_URL, cache, replay_only=a.replay))
+        client = Client(a.model, LLM_BASE_URL, cache, replay_only=a.replay)
+        if kind == "plain":
+            return P.PlainPrompt(client)
+        if kind == "agent":
+            return P.Agent(client, P.Classifier(device=a.device) if not a.no_classifier_tool else None)
+        raise SystemExit(f"unknown pipeline {kind}")
+
+    if a.pipeline == "classifier":
+        return P.Classifier(device=a.device)
+    if a.pipeline == "cascade":
+        fb = llm(a.fallback)
+        clf = fb.classifier if getattr(fb, "classifier", None) is not None else P.Classifier(device=a.device)
+        return P.Cascade(clf, fb, a.threshold)
+    return llm(a.pipeline)
+
+
+def pct(xs, q):
+    return round(float(np.percentile(xs, q)), 1) if len(xs) else None
+
+
+def run(a) -> None:
+    rows = load_eval(a.eval, a.subset)
+    if a.limit:
+        rows = rows[: a.limit] if a.eval != "eval_v1" else _stratified(rows, a.limit)
+    pipe = build(a)
+    name = pipe.name if pipe.name != "cascade" else f"cascade-{a.fallback}"
+    if a.pipeline == "decision":
+        name = f"decision-{a.model.split(':')[0]}"
+    print(f"{name} [{pipe.model}] on {a.eval}: {len(rows)} posts, {a.workers} workers", file=sys.stderr)
+
+    pipe.predict("warm-up post: hello everyone")   # load weights / KV slots before timing (not cached in results)
+    results = [None] * len(rows)
+    done = [0]
+
+    def one(i):
+        results[i] = pipe.predict(rows[i]["text"])
+        done[0] += 1
+        if done[0] % 50 == 0:
+            print(f"  {done[0]}/{len(rows)}", file=sys.stderr)
+
+    with cost.PowerSampler() as ps, ThreadPoolExecutor(a.workers) as ex:
+        list(ex.map(one, range(len(rows))))
+    power = ps.summary()
+
+    lat = [r.latency_ms for r in results]
+    pt, ct = sum(r.prompt_tokens for r in results), sum(r.completion_tokens for r in results)
+    calls, hits = sum(r.llm_calls for r in results), sum(r.cache_hits for r in results)
+    hit_rate = hits / calls if calls else 0.0
+    fresh = hit_rate < 0.5
+    perf = {
+        "n": len(rows), "workers": a.workers, "wall_seconds": power["seconds"],
+        "posts_per_second": round(len(rows) / power["seconds"], 2) if power["seconds"] else None,
+        "p50_latency_ms": pct(lat, 50), "p95_latency_ms": pct(lat, 95),
+        "prompt_tokens": pt, "completion_tokens": ct,
+        "prompt_tokens_per_post": round(pt / len(rows), 1), "completion_tokens_per_post": round(ct / len(rows), 1),
+        "llm_calls": calls, "cache_hit_rate": round(hit_rate, 4),
+        "retries": sum(r.retries for r in results), "invalid": sum(r.invalid for r in results),
+        "errors": sum(bool(r.error) and not r.invalid for r in results),
+        "tool_calls": _count([t for r in results for t in r.tools_used]),
+        "paths": _count([r.path for r in results]),
+        "power": power,
+        "cost_per_1k_local_usd": round(cost.local_cost_per_1k(power, len(rows)), 6) if fresh and "wall_kwh_est" in power else None,
+        "cost_per_1k_hosted_usd": round(cost.hosted_cost_per_1k(pt, ct, len(rows)), 6) if calls else 0.0,
+        "cost_note": "local = estimated wall energy x electricity rate (latency is from the original calls when replayed); "
+                     "hosted = token counts x reference price, nothing billed",
+    }
+    if not fresh:
+        perf["cost_note"] += "; local cost omitted because responses came from the cache"
+    settings = {"workers": a.workers, "limit": a.limit, "replay": a.replay, "threshold": a.threshold if a.pipeline == "cascade" else None,
+                "fallback": a.fallback if a.pipeline == "cascade" else None, "device": a.device,
+                "prompt_hash": getattr(pipe, "prompt_hash", ""), "cost_constants": cost.constants()}
+    extra = [{"conf": r.confidence, "scores": r.scores, "path": r.path, "tools": r.tools_used, "reason": r.reason[:200],
+              "section": r.policy_section, "latency_ms": round(r.latency_ms, 1), "invalid": r.invalid, "error": r.error} for r in results]
+
+    if a.eval == "eval_v1":
+        preds = [r.label for r in results]
+        metrics = report(rows, preds)
+        rid = save_run(name, pipe.model, rows, preds, metrics, settings, getattr(pipe, "prompt_version", ""),
+                       a.eval, a.subset or (f"limit{a.limit}" if a.limit else ""), extra, perf)
+        pl = metrics["per_label"]
+        print(f"{rid}\n  macro F1 {metrics['macro_f1']:.3f} [{metrics['macro_f1_ci95'][0]:.3f}, {metrics['macro_f1_ci95'][1]:.3f}]  "
+              + "  ".join(f"{l} {pl[l]['f1']:.2f}" for l in pl) + f"  invalid {metrics['invalid_rate']:.1%}")
+    else:
+        abuse = np.array([r.scores.get("abuse", np.nan) for r in results], float)
+        targeted = np.array([r.scores.get("targeted", np.nan) for r in results], float)
+        ok = ~np.isnan(abuse)
+        keep = [r for r, k in zip(rows, ok) if k]
+        rep = score_report(keep, abuse[ok], targeted[ok]) if ok.sum() > 10 else {}
+        rep["missing_scores"] = int((~ok).sum())
+        rid = f"{time.strftime('%Y%m%d-%H%M%S')}_{name}_scores"
+        (RESULTS / "scores").mkdir(parents=True, exist_ok=True)
+        (RESULTS / "scores" / f"{rid}.json").write_text(json.dumps(
+            {"run_id": rid, "pipeline": name, "model": pipe.model, "prompt_version": getattr(pipe, "prompt_version", ""),
+             "eval_version": a.eval, "git_commit": git_commit(), "settings": settings, "metrics": rep, "perf": perf}, indent=1), newline="\n")
+        print(f"{rid}\n  spearman all {rep.get('spearman_all', float('nan')):.3f}  borderline {rep.get('spearman_borderline', float('nan')):.3f}  "
+              f"ECE {rep.get('calibration_all', {}).get('ece', float('nan')):.3f}  missing {rep['missing_scores']}")
+    print(f"  p50 {perf['p50_latency_ms']} ms  p95 {perf['p95_latency_ms']} ms  {perf['posts_per_second']} posts/s  "
+          f"tokens/post {perf['prompt_tokens_per_post']}+{perf['completion_tokens_per_post']}  "
+          f"local ${perf['cost_per_1k_local_usd']}/1k  hosted-ref ${perf['cost_per_1k_hosted_usd']}/1k  "
+          f"GPU util {power.get('gpu_util_mean')}  cache hits {hit_rate:.0%}  invalid {perf['invalid']}  errors {perf['errors']}")
+
+
+def _count(xs):
+    out = {}
+    for x in xs:
+        out[x] = out.get(x, 0) + 1
+    return out
+
+
+def _stratified(rows, k):
+    """First k posts taking labels in turn (deterministic), for quick smoke runs."""
+    by = {}
+    for r in rows:
+        by.setdefault(r["label"], []).append(r)
+    out, i = [], 0
+    while len(out) < k and any(i < len(v) for v in by.values()):
+        for l in sorted(by):
+            if i < len(by[l]) and len(out) < k:
+                out.append(by[l][i])
+        i += 1
+    return out
+
+
+def main(argv=None) -> None:
+    ap = argparse.ArgumentParser(prog="python -m eval.cli")
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    r = sub.add_parser("run", help="run one pipeline on an eval set")
+    r.add_argument("--pipeline", required=True, choices=["classifier", "plain", "agent", "decision", "cascade"])
+    r.add_argument("--model", default="qwen3-4b", help="llama-server alias, or Ollama model for --pipeline decision")
+    r.add_argument("--fallback", default="agent", choices=["plain", "agent", "decision"], help="cascade only")
+    r.add_argument("--threshold", type=float, default=0.9, help="cascade only")
+    r.add_argument("--eval", default="eval_v1", choices=["eval_v1", "eval_scores_v1"])
+    r.add_argument("--subset", default=None, help="file of post ids, one per line")
+    r.add_argument("--limit", type=int, default=0, help="first N posts (label-stratified on eval_v1)")
+    r.add_argument("--workers", type=int, default=8)
+    r.add_argument("--device", default=None, help="classifier device (cuda/cpu)")
+    r.add_argument("--no-classifier-tool", action="store_true", help="agent without the classifier_score tool")
+    r.add_argument("--replay", action="store_true", help="answer only from the cache; fail on a miss")
+    r.add_argument("--cache-dir", default=None)
+    a = ap.parse_args(argv)
+    if a.cmd == "run":
+        run(a)
+
+
+if __name__ == "__main__":
+    main()

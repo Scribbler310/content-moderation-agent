@@ -74,7 +74,7 @@ def save_run(pipeline: str, model: str, rows: list[dict], preds: list[str], metr
     path = RESULTS / "summary.csv"
     new = not path.exists()
     with open(path, "a", newline="", encoding="utf-8") as f:
-        w = csv.DictWriter(f, fieldnames=SUMMARY_FIELDS)
+        w = csv.DictWriter(f, fieldnames=SUMMARY_FIELDS, lineterminator="\n")
         if new:
             w.writeheader()
         w.writerow(row)

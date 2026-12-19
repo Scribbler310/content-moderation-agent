@@ -1,0 +1,226 @@
+"""The five pipelines. Each has .name, .model, .prompt_version and .predict(text) -> Result.
+
+classifier : fine-tuned DeBERTa-v3-small with dev-tuned decision weights
+plain      : one LLM call with policy + few-shot examples, grammar-constrained JSON
+agent      : LLM with tools (match_terms, check_links, classifier_score), at most MAX_TOOL_ROUNDS,
+             then a grammar-constrained final verdict
+decision   : Ollama decision model (choice over 4 labels + 3 yes/no score questions)
+cascade    : classifier decides when its calibrated top probability >= threshold, else escalates
+"""
+from __future__ import annotations
+
+import json
+import threading
+import time
+from pathlib import Path
+
+import numpy as np
+from pydantic import ValidationError
+
+from eval import LABELS
+from mod import prompts
+from mod.llm import CacheMiss, Client, DECISION_BASE_URL
+from mod.schema import Result, Verdict, verdict_json_schema
+from mod.tools import TOOL_SPECS, check_links, classifier_score, match_terms
+
+ROOT = Path(__file__).resolve().parent.parent
+MAX_TOOL_ROUNDS = 3
+
+
+class Classifier:
+    name = "classifier"
+    prompt_version = ""
+
+    def __init__(self, path: str | Path = ROOT / "models" / "clf_deberta-v3-small", device: str | None = None):
+        import torch
+        from transformers import AutoModelForSequenceClassification, AutoTokenizer
+        self.torch = torch
+        self.device = torch.device(device or ("cuda" if torch.cuda.is_available() else "cpu"))
+        self.tok = AutoTokenizer.from_pretrained(path)
+        self.net = AutoModelForSequenceClassification.from_pretrained(path, dtype=torch.float32).to(self.device).eval()
+        w = json.loads((Path(path) / "decision_weights.json").read_text())
+        self.weights = np.array([w[l] for l in LABELS])
+        self.model = Path(path).name
+        self._lock = threading.Lock()   # one GPU forward at a time when the harness runs posts in threads
+
+    def probs(self, text: str) -> dict[str, float]:
+        enc = self.tok([text], truncation=True, max_length=128, return_tensors="pt").to(self.device)
+        with self._lock, self.torch.no_grad():
+            p = self.torch.softmax(self.net(**enc).logits.float(), -1)[0].cpu().numpy()
+        return dict(zip(LABELS, p.tolist()))
+
+    def predict(self, text: str) -> Result:
+        t = time.perf_counter()
+        p = self.probs(text)
+        arr = np.array([p[l] for l in LABELS])
+        label = LABELS[int(np.argmax(arr * self.weights))]
+        return Result(label=label, confidence=float(p[label]), probs=p, path="classifier",
+                      scores={"abuse": p["toxic"] + p["harassment"], "targeted": p["harassment"], "spam": p["spam"]},
+                      latency_ms=1000 * (time.perf_counter() - t))
+
+
+def _parse_verdict(content: str) -> Verdict:
+    return Verdict.model_validate(json.loads(content))
+
+
+def _usage(resp: dict) -> tuple[int, int]:
+    u = resp.get("usage") or {}
+    return int(u.get("prompt_tokens", 0)), int(u.get("completion_tokens", 0))
+
+
+class _LLMBase:
+    def __init__(self, client: Client):
+        self.client = client
+        self.model = client.model
+
+    def _final(self, messages: list[dict], res: Result) -> Result:
+        """Grammar-constrained verdict call; one retry on an invalid result, then a counted fallback."""
+        for attempt in range(2):
+            try:
+                resp, hit, ms = self.client.chat(messages, schema=verdict_json_schema())
+            except CacheMiss:
+                raise
+            except Exception as e:  # network or server error
+                res.error = f"{type(e).__name__}: {e}"[:200]
+                res.retries += attempt
+                continue
+            pt, ct = _usage(resp)
+            res.prompt_tokens += pt
+            res.completion_tokens += ct
+            res.llm_calls += 1
+            res.cache_hits += int(hit)
+            res.latency_ms += ms
+            try:
+                v = _parse_verdict(resp["choices"][0]["message"]["content"] or "")
+                res.label, res.confidence, res.reason, res.policy_section = v.label, v.confidence, v.reason, v.policy_section
+                res.scores = v.scores.model_dump()
+                return res
+            except (ValidationError, json.JSONDecodeError, KeyError, TypeError) as e:
+                res.error = f"invalid output: {type(e).__name__}"
+                res.retries += 1 if attempt == 0 else 0
+                messages = messages + [{"role": "user", "content": "Your previous answer was not valid. Reply again with only the JSON object."}]
+        res.label, res.invalid = "invalid", True
+        return res
+
+
+class PlainPrompt(_LLMBase):
+    name = "plain"
+    prompt_version = prompts.PLAIN_VERSION
+
+    def __init__(self, client: Client):
+        super().__init__(client)
+        self.system = prompts.plain_system()
+        self.prompt_hash = prompts.version_hash(self.system, json.dumps(verdict_json_schema(), sort_keys=True))
+
+    def predict(self, text: str) -> Result:
+        res = Result(label="invalid", path="plain")
+        msgs = [{"role": "system", "content": self.system}, {"role": "user", "content": prompts.user_message(text)}]
+        return self._final(msgs, res)
+
+
+class Agent(_LLMBase):
+    name = "agent"
+    prompt_version = prompts.AGENT_VERSION
+
+    def __init__(self, client: Client, classifier: Classifier | None = None):
+        super().__init__(client)
+        self.classifier = classifier
+        self.tools = [t for t in TOOL_SPECS if classifier is not None or t["function"]["name"] != "classifier_score"]
+        self.system = prompts.agent_system()
+        self.prompt_hash = prompts.version_hash(self.system, json.dumps(self.tools, sort_keys=True), json.dumps(verdict_json_schema(), sort_keys=True))
+
+    def _run_tool(self, name: str, text: str) -> dict:
+        if name == "match_terms":
+            return match_terms(text)
+        if name == "check_links":
+            return check_links(text)
+        if name == "classifier_score" and self.classifier is not None:
+            return classifier_score(self.classifier.probs(text))
+        return {"error": f"unknown tool {name}"}
+
+    def predict(self, text: str) -> Result:
+        res = Result(label="invalid", path="agent")
+        msgs = [{"role": "system", "content": self.system}, {"role": "user", "content": prompts.user_message(text)}]
+        for _ in range(MAX_TOOL_ROUNDS):
+            try:
+                resp, hit, ms = self.client.chat(msgs, tools=self.tools, max_tokens=300)
+            except CacheMiss:
+                raise
+            except Exception as e:
+                res.error = f"{type(e).__name__}: {e}"[:200]
+                break
+            pt, ct = _usage(resp)
+            res.prompt_tokens += pt
+            res.completion_tokens += ct
+            res.llm_calls += 1
+            res.cache_hits += int(hit)
+            res.latency_ms += ms
+            msg = resp["choices"][0]["message"]
+            calls = msg.get("tool_calls") or []
+            if not calls:
+                break
+            msgs.append({"role": "assistant", "content": msg.get("content") or "", "tool_calls": calls})
+            for c in calls:
+                name = c["function"]["name"]
+                t = time.perf_counter()
+                out = self._run_tool(name, text)
+                res.latency_ms += 1000 * (time.perf_counter() - t)
+                res.tools_used.append(name)
+                msgs.append({"role": "tool", "tool_call_id": c.get("id", name), "content": json.dumps(out, ensure_ascii=False)})
+        msgs.append({"role": "user", "content": prompts.OUTPUT_RULES})
+        return self._final(msgs, res)
+
+
+class Decision:
+    name = "decision"
+    prompt_version = prompts.DECISION_VERSION
+
+    def __init__(self, client: Client):
+        self.client = client
+        self.model = client.model
+        self.questions = {
+            "label": {"type": "choice", "instructions": prompts.DECISION_INSTRUCTIONS, "criteria": prompts.DECISION_CRITERIA},
+            **{k: {"type": "noul", "instructions": q} for k, q in prompts.DECISION_YESNO.items()},
+        }
+        self.prompt_hash = prompts.version_hash(json.dumps(self.questions, sort_keys=True))
+
+    def predict(self, text: str) -> Result:
+        res = Result(label="invalid", path="decision")
+        try:
+            resp, hit, ms = self.client.decide({"post": text}, self.questions)
+        except CacheMiss:
+            raise
+        except Exception as e:
+            res.error, res.invalid = f"{type(e).__name__}: {e}"[:200], True
+            return res
+        a = resp.get("answers", {})
+        res.llm_calls, res.cache_hits, res.latency_ms = 1, int(hit), ms
+        res.prompt_tokens = int((resp.get("usage") or {}).get("input_tokens", 0))
+        try:
+            p = {l: float(a["label"]["probabilities"][l]) for l in LABELS}
+            res.probs, res.label = p, max(p, key=p.get)
+            res.confidence = p[res.label]
+            res.scores = {k: float(a[k]["noul"]) for k in prompts.DECISION_YESNO}
+        except (KeyError, TypeError, ValueError) as e:
+            res.label, res.invalid, res.error = "invalid", True, f"bad answer shape: {e}"
+        return res
+
+
+class Cascade:
+    """Classifier first; posts whose top classifier probability is below `threshold` go to `fallback`."""
+    name = "cascade"
+
+    def __init__(self, classifier: Classifier, fallback, threshold: float = 0.9):
+        self.classifier, self.fallback, self.threshold = classifier, fallback, threshold
+        self.model = f"{classifier.model}+{fallback.model}"
+        self.prompt_version = getattr(fallback, "prompt_version", "")
+        self.prompt_hash = getattr(fallback, "prompt_hash", "")
+
+    def predict(self, text: str) -> Result:
+        first = self.classifier.predict(text)
+        if first.confidence is not None and first.confidence >= self.threshold:
+            return first
+        second = self.fallback.predict(text)
+        second.path = f"classifier->{second.path}"
+        second.latency_ms += first.latency_ms
+        return second
