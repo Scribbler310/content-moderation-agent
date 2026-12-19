@@ -9,6 +9,7 @@ data/cache/
 # Model weights and checkpoints
 models/
 checkpoints/
+checkpoints*/
 *.gguf
 *.safetensors
 *.bin
@@ -22,8 +23,9 @@ results/raw/
 *.log
 
 # LLM response cache (only the CI subset cache is committed)
-cache/
-!cache/ci/**
+# (cache/* not cache/: git cannot re-include files under an excluded directory)
+cache/*
+!cache/ci/
 
 # Secrets and tokens
 .env
@@ -44,6 +46,7 @@ __pycache__/
 .mypy_cache/
 *.egg-info/
 .ipynb_checkpoints/
+checkpoints*/
 
 # OS and editor
 Thumbs.db

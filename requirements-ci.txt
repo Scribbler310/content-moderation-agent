@@ -1,0 +1,16 @@
+# CI runtime (Linux, Python 3.12). Versions match the local .venv-train; checked 2026-12-19.
+--extra-index-url https://download.pytorch.org/whl/cpu
+torch==2.15.0+cpu
+transformers==5.27.1
+tokenizers==0.23.3
+sentencepiece==0.2.3
+protobuf==7.37.1
+safetensors==0.8.0
+numpy==2.5.5
+pandas==3.1.2
+scipy==1.18.1
+scikit-learn==1.10.0
+pydantic==2.14.4
+httpx==0.29.0
+pytest==9.2.0
+datasketch==2.0.0

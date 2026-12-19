@@ -1,0 +1,41 @@
+# Moderation eval gate: unit tests + 200-post regression check on every push and pull request.
+# Action versions checked on their GitHub release pages 2026-12-19: actions/checkout v7.0.1, actions/setup-python v7.1.0.
+name: eval-gate
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements-ci.txt
+      - name: Install
+        run: pip install -r requirements-ci.txt
+      - name: Fetch the fine-tuned classifier (release asset), if published
+        # The weights are never committed. When a release tagged classifier-v1 exists with
+        # clf_deberta-v3-small.tar.gz and its .sha256, the classifier runs for real on CPU;
+        # otherwise the gate replays its committed probabilities and says so in the summary.
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download classifier-v1 -p 'clf_deberta-v3-small.tar.gz*' -D /tmp/clf
+          (cd /tmp/clf && sha256sum -c clf_deberta-v3-small.tar.gz.sha256)
+          mkdir -p models && tar -xzf /tmp/clf/clf_deberta-v3-small.tar.gz -C models
+      - name: Unit tests
+        run: python -m pytest -q
+      - name: Regression gate (200 posts, replayed LLM cache)
+        run: python -m eval.gate

@@ -1,0 +1,50 @@
+{
+ "commit": "cc3fc73-dirty",
+ "n": 200,
+ "pipelines": {
+  "classifier": {
+   "mode": "real (CPU)",
+   "macro_f1": 0.8273,
+   "recall": {
+    "toxic": 0.78,
+    "harassment": 0.76,
+    "spam": 0.94,
+    "ok": 0.82
+   },
+   "invalid_rate": 0.0
+  },
+  "plain": {
+   "mode": "replayed LLM cache",
+   "macro_f1": 0.6343,
+   "recall": {
+    "toxic": 0.64,
+    "harassment": 0.48,
+    "spam": 0.98,
+    "ok": 0.44
+   },
+   "invalid_rate": 0.0
+  },
+  "agent_v2": {
+   "mode": "replayed LLM cache",
+   "macro_f1": 0.8169,
+   "recall": {
+    "toxic": 0.78,
+    "harassment": 0.8,
+    "spam": 0.94,
+    "ok": 0.74
+   },
+   "invalid_rate": 0.0
+  },
+  "decision-d3": {
+   "mode": "replayed LLM cache",
+   "macro_f1": 0.6032,
+   "recall": {
+    "toxic": 0.42,
+    "harassment": 0.28,
+    "spam": 0.94,
+    "ok": 0.84
+   },
+   "invalid_rate": 0.0
+  }
+ }
+}
