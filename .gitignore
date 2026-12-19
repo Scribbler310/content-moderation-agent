@@ -18,7 +18,7 @@ checkpoints/
 
 # Large run dumps and logs (small JSON summaries in results/ are committed)
 results/raw/
-runs/
+/runs/
 *.log
 
 # LLM response cache (only the CI subset cache is committed)
