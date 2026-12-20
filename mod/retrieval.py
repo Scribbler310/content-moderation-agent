@@ -36,6 +36,12 @@ class Retriever:
             self.meta = tr[["id", "label", "text"]].reset_index(drop=True)
             sparse.save_npz(INDEX, self.X)
             self.meta.to_parquet(META)
+        from mod.lexicon import examples        # labelled posts added later (data/lexicon/examples.jsonl): appended, no rebuild
+        extra = examples()
+        if extra:
+            self.X = sparse.vstack([self.X, self._vec([e["text"] for e in extra])]).tocsr()
+            self.meta = pd.concat([self.meta, pd.DataFrame([{"id": e.get("id", f"lex_{i}"), "label": e["label"], "text": e["text"]}
+                                                            for i, e in enumerate(extra)])], ignore_index=True)
         self.XT = self.X.T.tocsr()
         self._lock = threading.Lock()
 

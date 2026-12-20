@@ -10,11 +10,12 @@ from pathlib import Path
 
 RESULTS = Path("results")
 EVAL_DIR = Path("data/eval")
+STRESS_DIR = Path("data/processed/stress")   # built by scripts/make_stress.py; checksums in data/eval/STRESS_SHA256SUMS
 
 
-def frozen_sha256(filename: str) -> str | None:
+def frozen_sha256(filename: str, sums: str = "SHA256SUMS") -> str | None:
     """Checksum recorded for a frozen eval file in data/eval/SHA256SUMS (None if the file is not frozen)."""
-    for line in (EVAL_DIR / "SHA256SUMS").read_text().splitlines():
+    for line in (EVAL_DIR / sums).read_text().splitlines():
         sha, _, name = line.partition("  ")
         if name.strip() == filename:
             return sha
@@ -22,9 +23,10 @@ def frozen_sha256(filename: str) -> str | None:
 
 
 def load_eval(version: str = "eval_v1", subset: str | None = None) -> list[dict]:
-    path = EVAL_DIR / f"{version}.jsonl"
+    stress = version.startswith(("ood_", "robust_", "slang_"))
+    path = (STRESS_DIR if stress else EVAL_DIR) / f"{version}.jsonl"
     data = path.read_bytes()
-    expected = frozen_sha256(path.name)
+    expected = frozen_sha256(path.name, "STRESS_SHA256SUMS" if stress else "SHA256SUMS")
     if expected and hashlib.sha256(data).hexdigest() != expected:
         raise RuntimeError(f"{path} does not match its SHA-256: the frozen eval set was modified")
     rows = [json.loads(line) for line in data.decode("utf-8").splitlines() if line]

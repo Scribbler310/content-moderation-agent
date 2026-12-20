@@ -126,7 +126,8 @@ class Agent(_LLMBase):
     name = "agent"
     prompt_version = prompts.AGENT_VERSION
 
-    def __init__(self, client: Client, classifier: Classifier | None = None, version: str = "v1", retriever=None, max_round_tokens: int = 300):
+    def __init__(self, client: Client, classifier: Classifier | None = None, version: str = "v1", retriever=None, max_round_tokens: int = 300,
+                 exclude_tools: tuple[str, ...] = ()):
         super().__init__(client)
         self.classifier, self.retriever, self.version = classifier, retriever, version
         self.tools = [t for t in TOOL_SPECS if classifier is not None or t["function"]["name"] != "classifier_score"]
@@ -138,6 +139,9 @@ class Agent(_LLMBase):
             self.name = "agent_v2"
         else:
             self.system, self.first_choice = prompts.agent_system(), "auto"
+        if exclude_tools:      # ablation (Phase 3 extension): e.g. without the hand-written term list
+            self.tools = [t for t in self.tools if t["function"]["name"] not in exclude_tools]
+            self.name += "-no_" + "-".join(sorted(exclude_tools))
         self.max_round_tokens = max_round_tokens
         self.prompt_hash = prompts.version_hash(self.system, json.dumps(self.tools, sort_keys=True), json.dumps(verdict_json_schema(), sort_keys=True))
 

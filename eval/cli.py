@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 import time
 from concurrent.futures import ThreadPoolExecutor
@@ -47,7 +48,8 @@ def build(a):
             if a.agent_version == "v2" and not a.no_retrieval:
                 from mod.retrieval import Retriever
                 retr = Retriever()
-            return P.Agent(client, P.Classifier(device=a.device) if not a.no_classifier_tool else None, version=a.agent_version, retriever=retr)
+            return P.Agent(client, P.Classifier(device=a.device) if not a.no_classifier_tool else None, version=a.agent_version, retriever=retr,
+                           exclude_tools=tuple(a.exclude_tool or ()))
         raise SystemExit(f"unknown pipeline {kind}")
 
     if a.pipeline == "classifier":
@@ -57,6 +59,9 @@ def build(a):
         clf = fb.classifier if getattr(fb, "classifier", None) is not None else P.Classifier(device=a.device)
         return P.Cascade(clf, fb, a.threshold)
     return llm(a.pipeline)
+
+
+STRESS_SETS = ["ood_hatecheck_v1", "ood_mhs_v1", "robust_v1", "slang_v1"]
 
 
 def pct(xs, q):
@@ -71,14 +76,30 @@ def dev_sample(per_label: int = 100, seed: int = 20261219) -> list[dict]:
     return [{"id": r.id, "text": r.text, "label": r.label, "source": r.source, "slice": "dev"} for r in s.itertuples()]
 
 
+def dev_router(per_label: int = 500, seed: int = 7) -> list[dict]:
+    """Training data for the router (eval/router.py): 2,000 dev posts, disjoint from dev_sample (used for agent v2)."""
+    import pandas as pd
+    dv = pd.read_parquet("data/processed/dev.parquet")
+    dv = dv[~dv.id.isin({r["id"] for r in dev_sample()})]
+    s = pd.concat([g.sample(n=min(per_label, len(g)), random_state=seed)        # dev has fewer spam posts
+                   for _, g in dv.groupby("label")]).sort_values("id")
+    return [{"id": r.id, "text": r.text, "label": r.label, "source": r.source, "slice": "dev"} for r in s.itertuples()]
+
+
 def run(a) -> None:
-    rows = dev_sample() if a.eval == "dev_sample" else load_eval(a.eval, a.subset)
+    rows = dev_sample() if a.eval == "dev_sample" else dev_router() if a.eval == "dev_router" else load_eval(a.eval, a.subset)
     if a.limit:
         rows = rows[: a.limit] if a.eval != "eval_v1" else _stratified(rows, a.limit)
+    if a.lexicon:            # living-lexicon experiment: must be set before mod.lexicon is imported
+        os.environ["MOD_LEXICON_DIR"] = str(Path(a.lexicon).resolve())
     pipe = build(a)
     name = pipe.name if pipe.name != "cascade" else f"cascade-{pipe.fallback.name}"
     if a.pipeline == "decision":
         name = f"decision-{a.model.split(':')[0]}"
+    elif a.pipeline in ("plain", "agent") and a.model != "qwen3-4b":
+        name += f"@{a.model}"
+    if a.lexicon:
+        name += "+lexicon"
     print(f"{name} [{pipe.model}] on {a.eval}: {len(rows)} posts, {a.workers} workers", file=sys.stderr)
 
     pipe.predict("warm-up post: hello everyone")   # load weights / KV slots before timing (not cached in results)
@@ -125,7 +146,18 @@ def run(a) -> None:
     extra = [{"conf": r.confidence, "scores": r.scores, "path": r.path, "tools": r.tools_used, "reason": r.reason[:200],
               "section": r.policy_section, "latency_ms": round(r.latency_ms, 1), "invalid": r.invalid, "error": r.error} for r in results]
 
-    if a.eval in ("eval_v1", "dev_sample"):
+    if a.eval in STRESS_SETS:
+        # stress sets: save per-post outputs; eval/stress_report.py scores them (accept sets, slices, strengths)
+        rid = f"{time.strftime('%Y%m%d-%H%M%S')}_{name}_{a.eval}"
+        d = RESULTS / "stress"
+        d.mkdir(parents=True, exist_ok=True)
+        with (d / f"{rid}.jsonl").open("w", encoding="utf-8", newline="\n") as f:
+            for row, r, e in zip(rows, results, extra):
+                f.write(json.dumps({"id": row["id"], "pred": r.label, **{k: e[k] for k in ("conf", "scores", "path", "tools", "latency_ms", "invalid")}}) + "\n")
+        (d / f"{rid}.json").write_text(json.dumps({"run_id": rid, "pipeline": name, "model": pipe.model, "prompt_version": getattr(pipe, "prompt_version", ""),
+                                                   "eval_version": a.eval, "subset": a.subset, "git_commit": git_commit(), "settings": settings, "perf": perf}, indent=1), newline="\n")
+        print(rid)
+    elif a.eval in ("eval_v1", "dev_sample", "dev_router"):
         preds = [r.label for r in results]
         metrics = report(rows, preds)
         rid = save_run(name, pipe.model, rows, preds, metrics, settings, getattr(pipe, "prompt_version", ""),
@@ -182,13 +214,15 @@ def main(argv=None) -> None:
     r.add_argument("--model", default="qwen3-4b", help="llama-server alias, or Ollama model for --pipeline decision")
     r.add_argument("--fallback", default="agent", choices=["plain", "agent", "decision"], help="cascade only")
     r.add_argument("--threshold", type=float, default=0.9, help="cascade only")
-    r.add_argument("--eval", default="eval_v1", choices=["eval_v1", "eval_scores_v1", "dev_sample"])
+    r.add_argument("--eval", default="eval_v1", choices=["eval_v1", "eval_scores_v1", "dev_sample", "dev_router", *STRESS_SETS])
     r.add_argument("--agent-version", default="v1", choices=["v1", "v2"])
     r.add_argument("--no-retrieval", action="store_true", help="agent v2 without the similar_examples tool")
     r.add_argument("--subset", default=None, help="file of post ids, one per line")
     r.add_argument("--limit", type=int, default=0, help="first N posts (label-stratified on eval_v1)")
     r.add_argument("--workers", type=int, default=8)
     r.add_argument("--device", default=None, help="classifier device (cuda/cpu)")
+    r.add_argument("--lexicon", help="lexicon folder (approved.jsonl, examples.jsonl) for the agent, e.g. data/lexicon_experiments/slang_v1")
+    r.add_argument("--exclude-tool", nargs="*", help="agent ablation: tool names to remove, e.g. match_terms")
     r.add_argument("--no-classifier-tool", action="store_true", help="agent without the classifier_score tool")
     r.add_argument("--replay", action="store_true", help="answer only from the cache; fail on a miss")
     r.add_argument("--cache-dir", default=None)

@@ -63,11 +63,18 @@ def match_terms(text: str) -> dict:
             if re.search(pat, clean):
                 obf = not re.search(pat, raw)          # only matched after de-obfuscation
                 found.setdefault(cat, []).append(term + (" (obfuscated)" if obf else ""))
+    from mod.lexicon import lookup          # living lexicon (data/lexicon/approved.jsonl); empty = unchanged output
+    lex_found, glossary = lookup(raw, clean)
+    for cat, terms in lex_found.items():
+        found.setdefault(cat, []).extend(terms)
     second_person = len(re.findall(r"\b(you|your|you're|ur|u)\b", raw))
     quoted = bool(re.search(r"[\"“”]([^\"“”]{3,120})[\"“”]", text))
-    return {"matches": found, "obfuscation_detected": any("(obfuscated)" in m for v in found.values() for m in v),
+    out = {"matches": found, "obfuscation_detected": any("(obfuscated)" in m for v in found.values() for m in v),
             "second_person_mentions": second_person, "has_quoted_span": quoted,
             "note": "Matches are evidence only: quoting, reporting or reclaimed use can make them ok."}
+    if glossary:                            # only when a lexicon term matched, so cached requests for other posts stay valid
+        out["glossary"] = glossary
+    return out
 
 
 def check_links(text: str) -> dict:
