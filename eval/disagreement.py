@@ -119,10 +119,19 @@ def main():
             if tr is None:
                 continue
             rep[ev][LABELS[m]] = analyse(ev, m, tr, ref)
+        # Amendment A2 thinking check: thinking on vs off on the SAME ids (the thinking run covers a half-subset)
+        on, off = load("agent_v2@qwen3.5-9b+think", ev), load("agent_v2@qwen3.5-9b", ev)
+        if on and off:
+            same = [i for i in on if i in off]
+            rep[ev]["_thinking_same_ids"] = {
+                "off": analyse(ev, "off", {i: off[i] for i in same}, ref),
+                "on": analyse(ev, "on", {i: on[i] for i in same}, ref),
+                "changed_labels": sum(on[i]["label"] != off[i]["label"] for i in same)}
     (ROOT / "results" / "disagreement.json").write_text(json.dumps(rep, indent=1), newline="\n")
     L = ["# How the agents handle disagreement with the classifier", "",
          "Classifier label = the top label shown to the agent by classifier_score. Follow = same flag decision.", ""]
     for ev, models in rep.items():
+        th = models.pop("_thinking_same_ids", None)
         L += [f"## {ev}", "", "| Model | n | Accuracy | Follows classifier | Unflags (right) | Flags (right) | Conf follow / overrule | Reason mentions classifier: follow / overrule |",
               "|---|---|---|---|---|---|---|---|"]
         for m, r in models.items():
@@ -146,6 +155,15 @@ def main():
                   "| classifier | " + " | ".join(str(next(iter(models.values()))["hatecheck_families"][f]["clf_acc"]) for f in fams) + " |"]
             for m, r in models.items():
                 L.append(f"| {m} | " + " | ".join(f"{r['hatecheck_families'][f]['overrule_rate']} / {r['hatecheck_families'][f]['acc']}" for f in fams) + " |")
+        if th:
+            d = round(th["on"]["follow_flag"] - th["off"]["follow_flag"], 3)
+            L += ["", f"Thinking check (A2), 9B on Ollama, same {th['on']['n']} ids; {th['changed_labels']} labels changed. "
+                  f"Preregistered: a deference change of more than 0.03 means thinking matters. Change: {d:+}.", "",
+                  "| 9B | Accuracy | Follows classifier | Unflags (right) | Flags (right) |", "|---|---|---|---|---|"]
+            for k in ("off", "on"):
+                r = th[k]; o = r["overrules"]
+                L.append(f"| thinking {k} | {r['accuracy']} | {r['follow_flag']} | {o['unflag']['n']} ({o['unflag']['right']}) | {o['flag']['n']} ({o['flag']['right']}) |")
+            models["_thinking_same_ids"] = th
         L.append("")
     (ROOT / "results" / "disagreement.md").write_text("\n".join(L) + "\n", newline="\n")
     print("\n".join(L))
