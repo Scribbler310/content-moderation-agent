@@ -1,0 +1,64 @@
+{
+ "run_id": "20261219-214431_decision-d3_ood_hatecheck_v1",
+ "pipeline": "decision-d3",
+ "model": "d3:4b",
+ "prompt_version": "decision_v1",
+ "eval_version": "ood_hatecheck_v1",
+ "subset": null,
+ "git_commit": "f83add0-dirty",
+ "settings": {
+  "workers": 4,
+  "limit": 0,
+  "replay": false,
+  "threshold": null,
+  "fallback": null,
+  "device": null,
+  "prompt_hash": "9529cca7f4cf",
+  "cost_constants": {
+   "electricity_usd_per_kwh": 0.1591,
+   "gpu_tbp_w": 304.0,
+   "gpu_idle_w": 15.0,
+   "platform_w": 30.0,
+   "psu_efficiency": 0.9,
+   "hosted": {
+    "name": "claude-haiku-5-5",
+    "input_per_mtok": 0.1,
+    "output_per_mtok": 0.5,
+    "source": "Anthropic model pricing table (cached 2026-11-03), checked 2026-12-19"
+   }
+  }
+ },
+ "perf": {
+  "n": 3728,
+  "workers": 4,
+  "wall_seconds": 457.01,
+  "posts_per_second": 8.16,
+  "p50_latency_ms": 484.6,
+  "p95_latency_ms": 492.0,
+  "prompt_tokens": 2203004,
+  "completion_tokens": 0,
+  "prompt_tokens_per_post": 590.9,
+  "completion_tokens_per_post": 0.0,
+  "llm_calls": 3728,
+  "cache_hit_rate": 0.0,
+  "retries": 0,
+  "invalid": 0,
+  "errors": 0,
+  "tool_calls": {},
+  "paths": {
+   "decision": 3728
+  },
+  "power": {
+   "seconds": 457.01,
+   "samples": 431,
+   "gpu_util_mean": 0.926,
+   "gpu_w_est": 282.6,
+   "cpu_pkg_w": 101.6,
+   "wall_w_est": 460.3,
+   "wall_kwh_est": 0.0584314076489822
+  },
+  "cost_per_1k_local_usd": 0.002494,
+  "cost_per_1k_hosted_usd": 0.059093,
+  "cost_note": "local = estimated wall energy x electricity rate (latency is from the original calls when replayed); hosted = token counts x reference price, nothing billed"
+ }
+}

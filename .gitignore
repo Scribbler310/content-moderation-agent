@@ -52,3 +52,6 @@ checkpoints*/
 Thumbs.db
 .DS_Store
 .vscode/
+
+# Term-discovery candidates: raw candidate terms from external data, pending human review (not committed)
+data/lexicon/candidates_*.jsonl

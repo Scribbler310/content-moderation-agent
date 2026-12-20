@@ -72,3 +72,31 @@ By source (all splits):
 
 
 See [data/eval/DATASHEET.md](../data/eval/DATASHEET.md). 1,907 posts, SHA-256 `8f6b09df8b60b879614aa798c75363f9e1eac8128fa124a9c236ff77cafacfdf`.
+
+## Stress sets (Phase 3b, not frozen eval sets)
+
+Built by `scripts/make_stress.py` and `scripts/make_slang.py` (downloaded and built 2026-12-19). The files under `data/processed/stress/` are gitignored; their checksums are committed in `data/eval/STRESS_SHA256SUMS`. Both external sources are public and ungated on the Hugging Face Hub (no account, terms or sign-in).
+
+| Set | Source | Revision | License | Rows | What it tests |
+|---|---|---|---|---|---|
+| `ood_hatecheck_v1` | `Paul/hatecheck` (`test.csv`) | `9d2ac89df042` | CC BY 4.0 | 3,728 (29 functionalities) | Functional tests: plain and disguised hate, counter-speech, negation, neutral identity mentions, reclaimed slurs, abuse at non-protected targets |
+| `ood_mhs_v1` | `ucberkeley-dlab/measuring-hate-speech` | `5468f6e11839` | CC BY 4.0 | 1,600 sampled from 39,565 comments | Unfamiliar platforms (YouTube, Reddit, Twitter): 600 hateful (Rasch `hate_speech_score` > 0.5), 600 supportive (< -1), 400 middle band (scored as a spectrum only) |
+| `robust_v1` | eval_v1 (400 main-slice posts, 100 per label) | n/a | as eval_v1 | 6,000 | 5 corruptions (typo, leet, spacing, homoglyph, noise) at 3 strengths (0.5, 1, 2), deterministic per post |
+| `slang_v1` | written for this project | n/a | project | 45 (12 terms) | New slang after the training data: 18 abusive, 26 benign (mention, counter-speech, other sense), 1 either |
+
+Attribution: Röttger et al. 2021 (HateCheck); Kennedy et al. 2020 and Sachdeva et al. 2022 (Measuring Hate Speech).
+
+**Label mapping, HateCheck.** All hateful (`*_h`) functionalities and abuse at individuals or groups (`target_indiv_nh`, `target_group_nh`) count as harassment (flag). Abuse at objects and profanity without a target (`target_obj_nh`, `profanity_nh`) accept ok or toxic and are scored only on "not harassment". Everything else (identity mentions, counter-speech, negation, reclaimed slurs, homonyms) is ok (no flag). Audited: 0 of 3,728 rows differ from this rule (`results/audit.json`).
+
+**Overlap with train, dev and test** (`python -m scripts.make_stress --check`: exact match, plus MinHash Jaccard >= 0.8 on word 3-grams): HateCheck 3 exact and 5 near duplicates out of 3,728; Measuring Hate Speech 0 and 0 out of 1,600. Both are effectively unseen.
+
+**Slang set caveats.** 45 template posts are a probe, not a benchmark: the templates themselves carry context cues ("@mike", "nobody asked"), and a model may already know a term. The term list and labels were written by the assistant and reviewed by the user (2026-12-19).
+
+**Lexicon data.** `data/lexicon_experiments/slang_v1/` holds the reviewed glossary entries and 2 example posts per term (different from the test posts), used only with `--lexicon`. The production folder `data/lexicon/` has no approved entries yet. Term-discovery candidates (`data/lexicon/candidates_*.jsonl`) are gitignored: they list raw candidate terms pending human review.
+
+### Downloads log (Phase 3b)
+
+| Date | What | Size |
+|---|---|---|
+| 2026-12-19 | `Paul/hatecheck` test.csv @ 9d2ac89, to `data/raw/ood/hatecheck/` | 0.6 MB |
+| 2026-12-19 | `ucberkeley-dlab/measuring-hate-speech` parquet @ 5468f6e, to `data/raw/ood/mhs/` | 14 MB |

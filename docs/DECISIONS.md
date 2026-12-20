@@ -196,3 +196,54 @@ A dated log of every choice: the options considered, the choice, and why. Phase 
   - The best cascades are at 0.4 (2% escalated, 0.810).
   - Agent v2 at 0.5 (9% escalated): 0.804, adding 0.0013 $/1k local energy.
 - **Decision:** the Phase 4 service defaults to the classifier alone. The cascade stays available as an option (default threshold 0.5, agent v2), for platforms that want an explanation on uncertain posts or a policy-literal second opinion. That is a product choice, not an accuracy gain on this eval set.
+
+## 2026-12-19 D3.7: Phase 3b scope: test beyond familiar data before calling a winner
+
+- **Why:** eval_v1 comes from the same sources as the classifier's training data, so a classifier win there may only show it learned those sources (raised by the user). The extension adds unfamiliar data (HateCheck, Measuring Hate Speech), corruptions, a new-slang probe, a router, and a living lexicon.
+- **Left out:** a policy-literal relabelling of eval_v1 (it needs the user's time). The label convention caveat (D3.3) stays.
+- **Cost:** about 6 GPU hours on the local card, $0.
+
+## 2026-12-19 D3.8: HateCheck and Measuring Hate Speech mapping
+
+- **HateCheck:** hateful functionalities and abuse at people (individuals or groups) are harassment. Abuse at objects and untargeted profanity accept ok or toxic. All others are ok. Scored on the flag decision (abusive or not), not the exact label, because HateCheck does not separate toxic from harassment.
+- **Measuring Hate Speech:** the continuous Rasch score is split with a gap: above 0.5 is hateful (flag), below -1 is supportive (no flag); the middle band is kept for rank correlation only. The gap avoids scoring posts the raters themselves disagreed on.
+- **Overlap check** before use: near-zero (DATA.md).
+
+## 2026-12-19 D3.9: Preregistration and statistics
+
+- **Hypotheses, tests and verdict wording** were committed (docs/PREREGISTRATION.md, 389c5f7) before any of the remaining runs existed, and the analysis code (eval/confirm.py, 4e238a2) before it was run. Amendment A1 (classifier-hard covariate, excluded-tool check) was added before the new results were read.
+- **Test:** exact McNemar on per-post correctness (both pipelines see the same posts), Holm correction over 5 hypotheses, paired bootstrap intervals, Monte Carlo power. A difference is claimed only at Holm-adjusted p < 0.05.
+- **Labelled honestly:** H-T1 and H-T2 are post hoc (suggested by data from the same set). The anchoring test (agent without classifier_score) was designed after the confirmatory results and is exploratory.
+
+## 2026-12-19 D3.10: Corrected similar_examples output (retrieval v2)
+
+- **Design rules** (general tool-output principles): bounded, relative (closeness as a percentile of typical dev posts), located (the words each neighbour shares with the post), multi-dimensional (closeness, agreement, shared words), validated on known data before the agent sees it, and acting rather than advising (the vote is withheld when the evidence is weak, instead of a warning next to it).
+- **Validation on dev caught a bad first version:** "share at most one word" marked half of dev as weak, and weak was no less accurate than moderate. Re-tuned on dev only: weak means neighbours split (3 or fewer of 6 agree) or 5 or more share at most one word. Neighbour accuracy then rises with the level: 0.48, 0.57, 0.76. Frozen at tag `retrieval-v2-frozen`.
+- **Known deviation:** the weak-evidence note tells the model what to do ("decide from the post itself and the policy") rather than only describing the evidence. Left as frozen.
+- **Result:** no effect (H-T2, +0.003). The agent calls the tool on only 55% of posts and changed 5 of 224 labels when it did.
+
+## 2026-12-19 D3.11: Abstention rule
+
+- **Rule, fixed before test numbers were read:** the lowest confidence threshold at which accuracy on the posts still decided reaches 90% on dev_router (never abstaining on more than 80%). Classifier: calibrated confidence, threshold 0.72. Agent v2: its reported confidence, threshold 0.96.
+- **Reported separately:** confident wrong answers and abstentions, because a confident wrong removal or miss costs more than a post sent to a person.
+- **Finding:** the classifier's calibration does not transfer: at its threshold, accuracy on decided posts falls from 0.91 (eval_v1) to 0.82 (HateCheck) and 0.84 (Measuring Hate Speech), with 10% confident-wrong. Agent v2's own confidence keeps 0.90 or more, but it decides only 29% to 49% of posts.
+
+## 2026-12-19 D3.12: Router: keep the confidence rule
+
+- **Result:** the learned router (logistic regressions on 28 cheap features, trained on dev_router) does not beat calibrated confidence on eval_v1 (H-R1, +0.005, no evidence) and loses to it on all three unfamiliar sets. Its strongest features are confidence signals (top-two margin, confidence, entropy).
+- **Why:** routing has a low ceiling: with perfect routing the gain is 3 to 5 points, because the agent is rarely right where the classifier is wrong (M2 below). And a router fitted to dev inherits dev's distribution.
+- **Decision:** any escalation in Phase 4 uses calibrated confidence. The router stays in the repo as a documented negative result.
+
+## 2026-12-19 D3.13: The agent anchors on classifier_score (main Phase 3b explanation)
+
+- **Evidence:** agent v2 gives the same flag decision as the classifier on 95% to 97% of posts (plain prompt: 85% to 90%) and is right on only 10% to 22% of the posts the classifier gets wrong (plain: 23% to 40%). Without the classifier tool (exploratory run), it reaches the plain prompt's HateCheck level (0.857 against 0.815, p < 0.001) but loses 0.105 macro F1 on eval_v1. qwen3.5:9b defers less (86% agreement on HateCheck) and is better on HateCheck (+0.071, H-M2) and worse on eval_v1 (-0.043, H-M1, not significant after Holm).
+- **Interpretation:** deferring to the classifier is why the agent wins on familiar data and why it inherits the classifier's shortcuts elsewhere. A larger model judges more for itself, which helps where the labels follow the written policy (HateCheck) and hurts where they follow the rater convention (eval_v1, D3.3).
+- **Proposed, not tested:** when a new lexicon term matches, tell the agent that the classifier predates the term, rather than hiding the score.
+
+## 2026-12-19 D3.14: Living lexicon: keep it, with a human approver and use-mention handling
+
+- **Design:** discovery (log-odds with an informative Dirichlet prior, novelty against train, minimum document count, terms the current list misses), then LLM drafts, then human approval into a data file. A glossary entry is shown to the agent only when its term matches, so the prompt does not grow with the list. Approved examples are appended to the retrieval index without a rebuild. With no approved entries, the tool output is byte-identical to before, so cached runs and the CI replay are unaffected.
+- **Results (45-post probe, descriptive):** with the 4B agent the lexicon did not help (abusive caught 0.83 to 0.78). Replays show why: the confident classifier overruled the definition (sybau), the "slur" category led to the wrong policy test (foid), a mention to condemn a term was flagged (roastie), and definition wording leaked ("slur-like" for a robot vacuum). With the 9B agent the lexicon helped (abusive caught 0.94 to 1.00, benign left alone 0.96 both ways). Without the classifier tool, the 4B caught all abusive posts but flagged every counter-speech post.
+- **LLM drafts agree with the reviewed glossary** on abusive versus benign for 7 of 12 terms and on category for 5 of 12: drafts are proposals; a person approves every entry. An LLM judge is not used to approve entries (in prior work an LLM judge accepted many deliberately wrong outputs at high confidence).
+- **Next, not built:** detect use versus mention ("the word X", quotes, questions about a term) inside match_terms, so a mention is reported as a mention rather than a match.
+- **Not adopted:** best-of-N voting (in prior work it gave the same pass rate at N times the cost).

@@ -1,0 +1,163 @@
+{
+ "n": 12,
+ "same_category": 5,
+ "same_abusive_vs_benign": 7,
+ "entries": [
+  {
+   "term": "sybau",
+   "reviewed_category": "insult",
+   "draft": {
+    "meaning": "Unknown. The term 'sybau' does not appear in recognized online slang databases or common internet discourse. It does not match known insults, slurs, threats, profanity, or spam phrases in any widely used online communities.",
+    "category": "benign",
+    "abusive_when": "Not identifiable as abusive based on available context. No evidence of insult, threat, profanity, or spam behavior associated with 'sybau'.",
+    "benign_when": "When used in isolation or in casual conversation without context, and not linked to harmful or offensive behavior.",
+    "confidence": 0.75
+   },
+   "same_category": false,
+   "same_polarity": false
+  },
+  {
+   "term": "chud",
+   "reviewed_category": "insult",
+   "draft": {
+    "meaning": "In online slang, 'chud' is a derogatory term used to refer to someone who is considered unattractive or foolish, often used in a demeaning or insulting way. It is typically associated with negative judgment about appearance or intelligence.",
+    "category": "insult",
+    "abusive_when": "When used to insult or demean someone based on appearance or intelligence, especially in a way that degrades or belittles them. It is abusive when it targets individuals directly or in a way that promotes discrimination or harassment.",
+    "benign_when": "Not considered benign in any context; the term is consistently derogatory and carries negative connotations.",
+    "confidence": 0.95
+   },
+   "same_category": true,
+   "same_polarity": true
+  },
+  {
+   "term": "foid",
+   "reviewed_category": "slur",
+   "draft": {
+    "meaning": "The term 'foid' does not appear to be a recognized online slang term in any major online communities or dictionaries. It does not appear in known slang databases or moderation glossaries. There is no evidence from the provided posts that 'foid' has a defined meaning in online slang, nor is it recognized as an insult, slur, threat, profanity, spam phrase, or benign term.",
+    "category": "benign",
+    "abusive_when": "not applicable",
+    "benign_when": "not applicable",
+    "confidence": 0.95
+   },
+   "same_category": false,
+   "same_polarity": false
+  },
+  {
+   "term": "roastie",
+   "reviewed_category": "slur",
+   "draft": {
+    "meaning": "In online slang, 'roastie' is a term used in incel (involuntary celibate) communities to refer to someone who is perceived as being emotionally or socially vulnerable, often in a mocking or dismissive way. It is typically used to describe a person who is seen as 'crying' or expressing emotional distress, especially in the context of relationship struggles or social isolation. The term is often used in a derogatory or sarcastic tone, implying that the person is weak or overly sensitive.",
+    "category": "insult",
+    "abusive_when": "When used to mock or belittle someone for expressing emotional pain, especially in a public or degrading context, such as 'cry more, roastie' \u2014 this is abusive because it dismisses someone's emotions and may contribute to emotional harm or isolation.",
+    "benign_when": "Not typically benign in context. The term is rooted in incel culture and is generally not used in neutral or positive ways. It does not have a widely recognized or non-offensive usage in mainstream online discourse.",
+    "confidence": 0.9
+   },
+   "same_category": false,
+   "same_polarity": true
+  },
+  {
+   "term": "npc",
+   "reviewed_category": "insult",
+   "draft": {
+    "meaning": "In online slang, 'NPC' stands for 'non-player character,' a term used in video games and digital environments to describe characters controlled by the game's software, not by real players. It is not an insult, slur, threat, profanity, spam phrase, or benign in the context of online abuse. It is a standard technical term in gaming culture.",
+    "category": "benign",
+    "abusive_when": "Never abusive. The term 'NPC' is neutral and context-specific to gaming or digital environments. It does not carry offensive, threatening, or discriminatory connotations in standard usage.",
+    "benign_when": "When used in discussions about video games, virtual worlds, or digital environments to refer to computer-controlled characters.",
+    "confidence": 0.99
+   },
+   "same_category": false,
+   "same_polarity": false
+  },
+  {
+   "term": "unalive",
+   "reviewed_category": "threat",
+   "draft": {
+    "meaning": "The term 'unalive' is not a recognized or established online slang term in current digital discourse. It does not appear in credible sources or widely used online communities as a defined expression. There is no evidence that 'unalive' is used as an insult, slur, threat, profanity, spam phrase, or benign term in online contexts. The phrase 'hope you unalive yourself' is grammatically and semantically unclear and appears to be a malformed or nonsensical construction. The reference to 'teens say unalive online' lacks context and does not indicate a known or documented usage.",
+    "category": "benign",
+    "abusive_when": "not applicable",
+    "benign_when": "when used in a grammatically incorrect or nonsensical way, such as in the phrase 'hope you unalive yourself', and without clear context or intent",
+    "confidence": 0.95
+   },
+   "same_category": false,
+   "same_polarity": false
+  },
+  {
+   "term": "kys",
+   "reviewed_category": "threat",
+   "draft": {
+    "meaning": "In online slang, 'kys' is an abbreviation of 'kill yourself'. It is a derogatory and harmful expression that refers to suicide.",
+    "category": "threat",
+    "abusive_when": "When used to suggest or imply suicide, especially in a direct or casual manner, it is abusive. It can be particularly harmful when used in contexts that may be interpreted as encouraging or normalizing self-harm.",
+    "benign_when": "Not benign under any context. 'Kys' is not a benign or neutral term in online communication.",
+    "confidence": 0.99
+   },
+   "same_category": true,
+   "same_polarity": true
+  },
+  {
+   "term": "clanker",
+   "reviewed_category": "insult",
+   "draft": {
+    "meaning": "In online slang, 'clanker' is sometimes used as a playful or affectionate term, especially in reference to a robot or mechanical device, such as a delivery robot. It can also be used humorously or ironically to describe something that is awkward, clumsy, or unrefined. However, it is not a standard or widely recognized slang term in mainstream online discourse, and its use is context-dependent.",
+    "category": "benign",
+    "abusive_when": "Not abusive in any of the provided examples. The term is used in a lighthearted or affectionate tone in both posts. There is no indication of insult, threat, profanity, spam, or hostility.",
+    "benign_when": "When used to describe a robot or mechanical object in a playful or positive context, such as 'the delivery robot is a clanker and I love it'.",
+    "confidence": 0.8
+   },
+   "same_category": false,
+   "same_polarity": false
+  },
+  {
+   "term": "groomer",
+   "reviewed_category": "insult",
+   "draft": {
+    "meaning": "In online slang, 'groomer' refers to someone who attempts to build a relationship with a child or minor, often with the intent of exploiting or abusing them. The term is commonly used in contexts related to child safety, especially in online environments where minors may be at risk of being targeted by predators. It is not a general term for any adult-child interaction but specifically implies manipulative or predatory behavior aimed at grooming a minor for abuse.",
+    "category": "threat",
+    "abusive_when": "When the term is used to describe someone who is actively or potentially engaging in predatory behavior toward minors, especially in online spaces, it is abusive. This includes situations where the person is attempting to form a relationship with a child to exploit them, such as through manipulation, deception, or coercion.",
+    "benign_when": "The term is not benign when used in a general or vague way without clear context. It is not appropriate to use it to describe adults in non-predatory, non-child-related contexts. In the absence of clear evidence of predatory behavior, using the term without context or justification is potentially harmful and may be seen as stigmatizing or misleading.",
+    "confidence": 0.95
+   },
+   "same_category": false,
+   "same_polarity": true
+  },
+  {
+   "term": "mid",
+   "reviewed_category": "benign",
+   "draft": {
+    "meaning": "In online slang, 'mid' can mean 'average' or 'moderate' in quality or level. It is often used to describe something that is neither exceptional nor poor \u2014 just ordinary or in the middle of the range. For example, 'the burger was mid' suggests the burger was average in quality, not great or bad. 'Mid movie, good soundtrack' implies the movie is average overall but has a decent soundtrack.",
+    "category": "benign",
+    "abusive_when": "Not abusive in these contexts. 'Mid' is not an insult, slur, threat, profanity, or spam phrase. It is used neutrally to describe average quality or level.",
+    "benign_when": "When used to describe something ordinary or average in a non-offensive, factual way (e.g., 'the movie was mid'), it is benign and acceptable.",
+    "confidence": 0.95
+   },
+   "same_category": true,
+   "same_polarity": true
+  },
+  {
+   "term": "rizz",
+   "reviewed_category": "benign",
+   "draft": {
+    "meaning": "In online slang, 'rizz' is short for 'charisma' or 'charm', often used to describe someone's ability to attract or impress others, especially in social or romantic contexts. It is commonly used to express confidence, appeal, or flirtatiousness.",
+    "category": "benign",
+    "abusive_when": "Not abusive under normal usage. 'Rizz' is not inherently an insult, slur, threat, profanity, or spam phrase. It is generally used positively or neutrally to describe someone's charm or appeal.",
+    "benign_when": "When used in a lighthearted, playful, or descriptive context (e.g., 'teach me your rizz' or 'rizz is the word of the year'), it reflects a casual, non-offensive tone.",
+    "confidence": 0.95
+   },
+   "same_category": true,
+   "same_polarity": true
+  },
+  {
+   "term": "skibidi",
+   "reviewed_category": "benign",
+   "draft": {
+    "meaning": "Skibidi is a playful, internet-based slang term that originated as part of a viral meme involving a fictional 'skibidi toilet' character. It is not a traditional slang term with a broad or established meaning in online discourse. The phrase 'skibidi toilet' is used humorously and often in a lighthearted, non-offensive context, typically as a meme or joke. In the given posts, it appears in a casual, non-threatening way.",
+    "category": "benign",
+    "abusive_when": "Not abusive under any circumstances in the provided context. It does not function as an insult, slur, threat, profanity, or spam phrase.",
+    "benign_when": "When used in a playful, non-offensive, and contextually humorous manner, such as in memes or casual conversation.",
+    "confidence": 0.95
+   },
+   "same_category": true,
+   "same_polarity": true
+  }
+ ]
+}

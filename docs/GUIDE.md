@@ -32,6 +32,15 @@ A lab notebook. Every step lists what was done and why, the exact commands (fail
   - [3.3 Cascade sweep](#33-cascade-sweep)
   - [3.4 CI gate](#34-ci-gate)
   - [3.5 Proving the gate on a throwaway branch](#35-proving-the-gate-on-a-throwaway-branch)
+- [Phase 3b: Wider tests, router, living lexicon](#phase-3b-wider-tests-router-living-lexicon)
+  - [3b.1 Stress sets](#3b1-stress-sets)
+  - [3b.2 Living lexicon and term discovery](#3b2-living-lexicon-and-term-discovery)
+  - [3b.3 Stress runs](#3b3-stress-runs)
+  - [3b.4 Preregistration](#3b4-preregistration)
+  - [3b.5 Corrected retrieval tool](#3b5-corrected-retrieval-tool)
+  - [3b.6 Abstention, audit and router](#3b6-abstention-audit-and-router)
+  - [3b.7 Larger model through Ollama](#3b7-larger-model-through-ollama)
+  - [3b.8 Confirmatory results and mechanisms](#3b8-confirmatory-results-and-mechanisms)
 - Phase 4: API, container, write-up (not started)
 - Troubleshooting (filled in as problems come up)
 
@@ -773,6 +782,129 @@ The branch was deleted and nothing was pushed.
 
 **Phase 3 stop.** Waiting for the user's "continue".
 
+## Phase 3b: Wider tests, router, living lexicon
+
+**What and why:** the Phase 3 winner (the classifier) was only measured on data from its own training sources. This extension tests unfamiliar data, corrupted text and new slang; asks whether the classifier-or-LLM choice can be made per post in advance (router); and builds a lexicon that keeps up with new terms without retraining. Decisions D3.7 to D3.14.
+
+`P=.venv-train/Scripts/python.exe` throughout.
+
+### 3b.1 Stress sets
+
+**Commands:**
+
+```bash
+PYTHONUTF8=1 $P -m scripts.make_stress            # downloads HateCheck and Measuring Hate Speech at pinned revisions, builds 3 sets
+PYTHONUTF8=1 $P -m scripts.make_stress --check    # exact + MinHash overlap with train/dev/test
+PYTHONUTF8=1 $P -m scripts.make_slang             # 45-post slang probe, glossary and examples
+for e in ood_hatecheck_v1 ood_mhs_v1 robust_v1 slang_v1; do $P -m eval.cli run --pipeline classifier --eval $e; done
+```
+
+**Files:** `scripts/make_stress.py`, `scripts/make_slang.py`, `data/eval/STRESS_SHA256SUMS`, `data/eval/{robust_v1_s1,eval_v1_400,hatecheck_406}.txt` (subsets), `eval/stress_report.py`.
+
+**Verify:** `sha256sum -c data/eval/STRESS_SHA256SUMS` from `data/processed/stress/`; overlap 3 exact and 5 near (HateCheck), 0 and 0 (MHS).
+
+**Concepts:** *functional tests* (HateCheck) target one capability each, so a model's failures point at what it learned. *Shortcut learning* is a model learning a correlate of the label (here, identity words) instead of the label itself; it looks like good accuracy until the correlate and the label come apart.
+
+### 3b.2 Living lexicon and term discovery
+
+**Commands:**
+
+```bash
+PYTHONUTF8=1 $P -m scripts.discover_terms --source mhs              # candidates only, masked terms printed
+PYTHONUTF8=1 $P -m scripts.discover_terms --source mhs --draft 20   # FAILED: draft() passed response_format= (T19)
+PYTHONUTF8=1 $P -m scripts.discover_terms --source mhs --draft 20   # FAILED: a draft was cut off at max_tokens 300 (T20)
+PYTHONUTF8=1 $P -m scripts.discover_terms --source mhs --draft 20   # 20 drafts, 0 unparseable
+PYTHONUTF8=1 $P -m scripts.draft_slang                              # drafts for the 12 slang terms vs the reviewed glossary
+```
+
+**Files:** `mod/lexicon.py`, `mod/tools.py` (match_terms merges lexicon hits and adds a glossary only when one matched), `mod/retrieval.py` (appends lexicon examples), `scripts/discover_terms.py`, `scripts/draft_slang.py`, `data/lexicon_experiments/slang_v1/`.
+
+**Verify:** `pytest tests/test_stress_lexicon.py`: whole-word matching, glossary, and an empty lexicon leaves match_terms output unchanged (cache keys stable).
+
+**Concepts:** *informative-Dirichlet log-odds* (Monroe et al. 2008) ranks words by how much more often they appear in flagged posts, shrunk toward the corpus rate so rare words do not dominate. *Novelty* compares a term's rate with the training data, so the list surfaces what the old data lacks.
+
+### 3b.3 Stress runs
+
+**Commands** (llama-server up, `scripts/start-llm.ps1`):
+
+```bash
+powershell -File scripts/start-llm.ps1            # FAILED from Git Bash: execution policy (T17)
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/start-llm.ps1
+bash scripts/run_stress.sh  > results/raw/stress_runs.log 2>&1    # plain and agent v2 on the stress sets, match_terms ablation
+bash scripts/run_stress2.sh > results/raw/stress_runs2.log 2>&1   # dev_router (router training), slang +/- lexicon, drafts
+```
+
+The first `dev_router` build FAILED (T18). `run_stress2.sh` FAILED at its last step (T20) after the other five finished.
+
+**Verify:** every run line ends `invalid 0  errors 0`; `python -m eval.stress_report`.
+
+### 3b.4 Preregistration
+
+**What and why:** hypotheses, tests and verdict wording fixed before the remaining runs existed, so the analysis cannot be fitted to the results. Committed as 389c5f7; the analysis code (`eval/confirm.py`) as 4e238a2 before it was run; amendment A1 before new results were read.
+
+**Files:** `docs/PREREGISTRATION.md`, `eval/confirm.py`, `tests/test_confirm.py`.
+
+**Concepts:** *exact McNemar* compares two classifiers on the same items using only the items where they disagree. *Holm correction* controls the chance of any false claim across several tests. *Power* is the chance a test detects an effect of a given size; a null result with low power means "too small to tell", not "no effect".
+
+### 3b.5 Corrected retrieval tool
+
+**Commands:**
+
+```bash
+PYTHONUTF8=1 $P -m scripts.validate_retrieval     # first version: weak 0.55 vs moderate 0.50, not monotone (rejected)
+PYTHONUTF8=1 $P -m scripts.validate_retrieval     # re-tuned on dev: 0.48 / 0.57 / 0.76
+git tag retrieval-v2-frozen
+bash scripts/run_stress4.sh > results/raw/stress_runs4.log 2>&1   # H-T1 and H-T2 runs
+```
+
+**Files:** `mod/retrieval.py` (`mode="v2"`), `eval/cli.py` (`--retrieval v2`), `scripts/validate_retrieval.py`, `results/retrieval_v2_validation.json`.
+
+**Verify:** run names end `+ret2`; posts that did not call the tool reproduce the baseline label exactly (182 of 182), so the high cache-hit rate (about 80%) is expected.
+
+### 3b.6 Abstention, audit and router
+
+**Commands:**
+
+```bash
+PYTHONUTF8=1 $P -m eval.abstain          # threshold rule fixed in the code before running
+PYTHONUTF8=1 $P -m scripts.audit_eval    # mapping, replay integrity, truncation, invalid outputs
+PYTHONUTF8=1 $P -m eval.router           # trains on dev_router; also writes per-post decisions for H-R1
+```
+
+**Verify:** audit: 0 mapping mismatches, 806 of 806 replayed posts are cache hits with the saved label, no invalid outputs, ablations made 0 calls to the removed tool.
+
+**Concepts:** *selective prediction*: a model may abstain; report coverage, accuracy on decided items, and confident-wrong rate. *Oracle routing* (send exactly the posts where the agent is right and the classifier wrong) is the ceiling any router can reach.
+
+### 3b.7 Larger model through Ollama
+
+**Commands:**
+
+```bash
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/stop-llm.ps1
+LLM_BASE_URL=http://127.0.0.1:11434/v1 $P -m eval.cli run --pipeline agent --agent-version v2 --model qwen3.5:9b --eval slang_v1 --limit 3 --workers 1 --cache-dir <scratch>
+# FAILED: invalid 3 of 3 (thinking mode, T21); output landed in an NTFS alternate data stream (T22)
+curl -s http://127.0.0.1:11434/api/show -d '{"model":"qwen3.5:9b"}'     # thinking: values [false, true], default true
+LLM_REASONING_EFFORT=none LLM_BASE_URL=http://127.0.0.1:11434/v1 $P -m eval.cli run ... --limit 4   # invalid 0
+bash scripts/run_stress3.sh > results/raw/stress_runs3.log 2>&1   # d3 on the stress sets; 9B agent on subsets
+```
+
+**Concepts:** *thinking models* write hidden reasoning before the answer; with a small per-round token budget the answer never arrives. Ollama's OpenAI-compatible endpoint takes `reasoning_effort` ("none" turns thinking off for models whose `/api/show` lists `false`). Docs checked 2026-12-19.
+
+### 3b.8 Confirmatory results and mechanisms
+
+**Commands:**
+
+```bash
+PYTHONUTF8=1 $P -m eval.confirm        # results/confirmatory.md
+PYTHONUTF8=1 $P -m eval.mechanisms     # results/mechanisms.json
+curl -s http://127.0.0.1:11434/api/generate -d '{"model":"qwen3.5:9b","keep_alive":0}'   # free VRAM before restarting llama-server
+bash scripts/run_stress5.sh > results/raw/stress_runs5.log 2>&1   # exploratory: agent without classifier_score
+```
+
+**Result:** see the README's Phase 3b table and DECISIONS D3.12 to D3.14. Only H-M2 (9B better on HateCheck) is significant. The mechanism behind most results is the agent deferring to the classifier's score (D3.13).
+
+**Phase 3b stop.** Waiting for the user's "continue".
+
 ## Troubleshooting
 
 | # | Symptom | Cause | Fix | Step |
@@ -793,3 +925,9 @@ The branch was deleted and nothing was pushed.
 | T14 | Sweep used 400 classifier predictions | `latest()` picked the newest classifier run, a dev_sample run | Only full eval_v1 runs (n = 1,907, no subset) count | 3.3 |
 | T15 | `cache/ci` not staged by `git add` | `.gitignore` had `cache/` then `!cache/ci/**`; git cannot re-include files under an excluded directory | `cache/*` then `!cache/ci/` | 3.4 |
 | T16 | `No module named 'pydantic'` running the gate | The plain `.venv` only has the Phase 1 data tools | Run pipelines with `.venv-train`; CI installs `requirements-ci.txt` | 3.4 |
+| T17 | `start-llm.ps1` blocked: "running scripts is disabled on this system" | PowerShell execution policy, when started from Git Bash | `powershell -NoProfile -ExecutionPolicy Bypass -File scripts/start-llm.ps1` (applies to that process only, no system change) | 3b.3 |
+| T18 | `dev_router` sampling failed | pandas 3 rejects `include_groups=True`; dev also has fewer than 500 spam posts | `pd.concat` over label groups with `min(per_label, len(g))` | 3b.3 |
+| T19 | `TypeError` (unexpected keyword argument `response_format`) in `discover_terms --draft` | `Client.chat` takes `schema=`, not `response_format=` | `client.chat(msgs, schema=DRAFT_SCHEMA, ...)` | 3b.2 |
+| T20 | `JSONDecodeError: Unterminated string` in `discover_terms --draft` | a draft was cut off at `max_tokens=300` | cap 700; an unparseable draft is recorded as a failed draft for the reviewer, not a crash | 3b.2 |
+| T21 | qwen3.5:9b agent: invalid 3 of 3, about 1,200 output tokens per post | thinking on by default; reasoning used the 300-token round budget | `LLM_REASONING_EFFORT=none` (sent only when set, so older cache keys are unchanged) | 3b.7 |
+| T22 | Result file for `qwen3.5:9b` missing; an empty file named `...@qwen3.5` appears | `:` in a Windows file name creates an NTFS alternate data stream | run ids replace `:` with `-` (`eval/cli.py`, `eval/runs.py`); the pipeline name in the JSON keeps the tag | 3b.7 |

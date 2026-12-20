@@ -1,0 +1,69 @@
+{
+ "run_id": "20261219-193051_agent_v2-no_match_terms_robust_v1",
+ "pipeline": "agent_v2-no_match_terms",
+ "model": "qwen3-4b",
+ "prompt_version": "agent_v2",
+ "eval_version": "robust_v1",
+ "subset": "data/eval/robust_v1_s1.txt",
+ "git_commit": "1df78cc-dirty",
+ "settings": {
+  "workers": 8,
+  "limit": 0,
+  "replay": false,
+  "threshold": null,
+  "fallback": null,
+  "device": null,
+  "prompt_hash": "8e465890e6af",
+  "cost_constants": {
+   "electricity_usd_per_kwh": 0.1591,
+   "gpu_tbp_w": 304.0,
+   "gpu_idle_w": 15.0,
+   "platform_w": 30.0,
+   "psu_efficiency": 0.9,
+   "hosted": {
+    "name": "claude-haiku-5-5",
+    "input_per_mtok": 0.1,
+    "output_per_mtok": 0.5,
+    "source": "Anthropic model pricing table (cached 2026-11-03), checked 2026-12-19"
+   }
+  }
+ },
+ "perf": {
+  "n": 2000,
+  "workers": 8,
+  "wall_seconds": 1908.93,
+  "posts_per_second": 1.05,
+  "p50_latency_ms": 7532.2,
+  "p95_latency_ms": 10027.3,
+  "prompt_tokens": 13165124,
+  "completion_tokens": 594532,
+  "prompt_tokens_per_post": 6582.6,
+  "completion_tokens_per_post": 297.3,
+  "llm_calls": 6093,
+  "cache_hit_rate": 0.0094,
+  "retries": 0,
+  "invalid": 0,
+  "errors": 0,
+  "tool_calls": {
+   "classifier_score": 2000,
+   "similar_examples": 843,
+   "check_links": 1406
+  },
+  "paths": {
+   "agent": 1954,
+   "agent:auto_evidence": 46
+  },
+  "power": {
+   "seconds": 1908.93,
+   "samples": 1808,
+   "gpu_util_mean": 0.6645,
+   "gpu_w_est": 207.1,
+   "cpu_pkg_w": 78.3,
+   "wall_w_est": 350.3,
+   "wall_kwh_est": 0.1857717809705143
+  },
+  "cost_per_1k_local_usd": 0.014778,
+  "cost_per_1k_hosted_usd": 0.806889,
+  "cost_note": "local = estimated wall energy x electricity rate (latency is from the original calls when replayed); hosted = token counts x reference price, nothing billed"
+ }
+}

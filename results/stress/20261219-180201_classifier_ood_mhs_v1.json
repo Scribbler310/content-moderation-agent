@@ -1,0 +1,64 @@
+{
+ "run_id": "20261219-180201_classifier_ood_mhs_v1",
+ "pipeline": "classifier",
+ "model": "clf_deberta-v3-small",
+ "prompt_version": "",
+ "eval_version": "ood_mhs_v1",
+ "subset": null,
+ "git_commit": "878c4f1-dirty",
+ "settings": {
+  "workers": 1,
+  "limit": 0,
+  "replay": false,
+  "threshold": null,
+  "fallback": null,
+  "device": null,
+  "prompt_hash": "",
+  "cost_constants": {
+   "electricity_usd_per_kwh": 0.1591,
+   "gpu_tbp_w": 304.0,
+   "gpu_idle_w": 15.0,
+   "platform_w": 30.0,
+   "psu_efficiency": 0.9,
+   "hosted": {
+    "name": "claude-haiku-5-5",
+    "input_per_mtok": 0.1,
+    "output_per_mtok": 0.5,
+    "source": "Anthropic model pricing table (cached 2026-11-03), checked 2026-12-19"
+   }
+  }
+ },
+ "perf": {
+  "n": 1600,
+  "workers": 1,
+  "wall_seconds": 8.28,
+  "posts_per_second": 193.24,
+  "p50_latency_ms": 5.1,
+  "p95_latency_ms": 5.7,
+  "prompt_tokens": 0,
+  "completion_tokens": 0,
+  "prompt_tokens_per_post": 0.0,
+  "completion_tokens_per_post": 0.0,
+  "llm_calls": 0,
+  "cache_hit_rate": 0.0,
+  "retries": 0,
+  "invalid": 0,
+  "errors": 0,
+  "tool_calls": {},
+  "paths": {
+   "classifier": 1600
+  },
+  "power": {
+   "seconds": 8.28,
+   "samples": 7,
+   "gpu_util_mean": 0.3999,
+   "gpu_w_est": 130.6,
+   "cpu_pkg_w": 50.7,
+   "wall_w_est": 234.8,
+   "wall_kwh_est": 0.0005399838354739881
+  },
+  "cost_per_1k_local_usd": 5.4e-05,
+  "cost_per_1k_hosted_usd": 0.0,
+  "cost_note": "local = estimated wall energy x electricity rate (latency is from the original calls when replayed); hosted = token counts x reference price, nothing billed"
+ }
+}
