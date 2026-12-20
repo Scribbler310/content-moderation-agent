@@ -7,19 +7,20 @@
 
 An LLM agent that labels social media and forum posts as **toxic**, **harassment**, **spam** or **ok**, compared against a fine-tuned small classifier and a plain prompt. The core of the project is the evaluation: a frozen, versioned eval set; one harness that scores every pipeline the same way (per-label precision, recall and F1, latency, tokens and cost per 1,000 posts); a classifier-then-agent cascade; an error analysis; and a CI check that fails a pull request when quality drops. Everything runs locally on a consumer AMD GPU (Radeon RX 9070 XT, 16 GB). No cloud, $0 budget.
 
-**Status:** Phase 3 and its extension (3b) done: wider tests on unfamiliar data, corruptions and new slang; a router; a living lexicon; preregistered statistics. Phase 4 (API and container) next. No paid API is used anywhere. Decisions: [docs/DECISIONS.md](docs/DECISIONS.md).
+**Status:** complete through Phase 4: evaluation, wider tests on unfamiliar data with preregistered statistics, and a containerised API. No paid API is used anywhere. The short version of the findings: [WRITEUP.md](WRITEUP.md). Decisions: [docs/DECISIONS.md](docs/DECISIONS.md).
 
-## Architecture (planned API in Phase 4)
+## Architecture
 
 ```mermaid
 flowchart LR
-    post[Post] --> api[FastAPI /moderate]
-    api --> clf[Fine-tuned DeBERTa-v3-small<br/>GPU]
-    clf -->|default, or confident| out[Label + reason]
-    clf -->|optional cascade: uncertain| agent[LLM agent<br/>policy + tools]
-    agent --> tools[Keyword / obfuscation matcher<br/>+ living lexicon, human-approved<br/>offline URL checker<br/>classifier score<br/>similar training examples]
-    agent -->|JSON schema| llm[llama-server<br/>Qwen3-4B Q4_K_M, GPU]
-    agent --> out
+    post[Post or batch] --> api[FastAPI /moderate<br/>container, CPU]
+    api --> clf[Fine-tuned DeBERTa-v3-small]
+    clf -->|default| out[Label, scores,<br/>needs_review below 0.72]
+    clf -->|optional: below threshold| agent[LLM agent<br/>policy + tools]
+    agent --> tools[Keyword / obfuscation matcher<br/>+ living lexicon, human-approved<br/>offline URL checker<br/>classifier score<br/>similar training examples, research only]
+    agent -->|JSON schema| llm[llama-server on the host<br/>Qwen3-4B Q4_K_M, GPU]
+    agent -->|LLM down: classifier answer, degraded| out
+    api -.-> metrics["GET /metrics<br/>Prometheus"]
     eval[Eval harness<br/>eval_v1, frozen] -.scores.-> clf
     eval -.scores.-> agent
     ci[GitHub Actions gate<br/>classifier + replayed LLM cache] -.-> eval
@@ -87,13 +88,37 @@ What it shows:
 - **A larger model defers less.** Qwen3.5 9B is significantly better than the 4B on HateCheck (+0.071, Holm-adjusted p < 0.001) and worse on eval_v1 (-0.043, not significant after correction): it reads the written policy more literally, which matches HateCheck's labels and not eval_v1's crowd convention.
 - **A learned router does not beat classifier confidence** (+0.005, no evidence of a difference) and loses to it on unfamiliar data. Even perfect routing gains only 3 to 5 points, because the agent is rarely right where the classifier is wrong.
 - **Living lexicon:** new terms are discovered automatically, drafted by the LLM, and approved by a person into a data file; a definition reaches the agent only when its term appears. With the 9B agent it helped (abusive slang caught 0.94 to 1.00, no benign loss). With the 4B it did not: the confident classifier overruled definitions, and mentions of a term to condemn it were flagged. LLM drafts matched the reviewed glossary on abusive versus benign for only 7 of 12 terms, so a human approver stays in the loop.
+- **Why the 9B defers less (amendments A2 and A3).** Not the serving stack: on the 4B's server it follows the classifier exactly as often (0.865). Deliberation matters: with thinking on, on the same 201 posts, deference falls from 0.866 to 0.776 and HateCheck accuracy rises from 0.886 to 0.930, at 64 s per post. And not perception: linear probes on the models' embeddings separate counter-speech from plain hate at 0.92 for both the 4B and the 9B (word-count control 0.50). The 4B sees the difference and lets the classifier's score overrule it.
 - **Fixing a tool's output did not help here.** A corrected similar-examples tool (located, relative evidence that withholds its vote when weak) changed 5 labels in 406: the agent calls it on only 55% of posts, and the classifier score, not retrieval, is the anchor.
 
-Statistics: [results/confirmatory.md](results/confirmatory.md). Reasons behind each result: [DECISIONS D3.7 to D3.14](docs/DECISIONS.md), [results/mechanisms.json](results/mechanisms.json). Data sources: [docs/DATA.md](docs/DATA.md#stress-sets-phase-3b-not-frozen-eval-sets).
+Statistics: [results/confirmatory.md](results/confirmatory.md). Reasons behind each result: [DECISIONS D3.7 to D3.15](docs/DECISIONS.md), [results/mechanisms.json](results/mechanisms.json), [results/disagreement.md](results/disagreement.md), [results/probe.md](results/probe.md). Data sources: [docs/DATA.md](docs/DATA.md#stress-sets-phase-3b-not-frozen-eval-sets).
 
 ### Scores on a spectrum (eval_scores_v1, 800 posts with rater fractions)
 
 Every pipeline also returns an abuse score from 0 to 1. On posts where human raters disagreed, the fine-tuned models rank best (Spearman 0.53 on borderline posts) but are overconfident: 66% of borderline posts get a score near 0 or 1. The d3:4b decision model's probability is the best calibrated (ECE 0.11 vs 0.41), while LLM self-reported scores are inflated. Full tables: [results/baselines.md](results/baselines.md).
+
+## Run the API
+
+```bash
+docker compose up --build -d                     # http://127.0.0.1:8000, healthy in about 9 s
+curl -s http://127.0.0.1:8000/moderate -H 'Content-Type: application/json' \
+  -d '{"posts":[{"id":"1","text":"see you at the meetup"},{"id":"2","text":"cheap followers, DM me"}]}'
+curl -s http://127.0.0.1:8000/metrics | grep '^moderation_'
+MOD_ESCALATE=agent docker compose up -d          # optional: escalate uncertain posts to llama-server on the host (port 8081)
+docker compose down
+```
+
+The model weights are not in the repository: train them with [GUIDE step 1.7](docs/GUIDE.md#17-baseline-2-fine-tuned-deberta-v3-small), or download the `classifier-v1` release asset once one is published.
+
+| | |
+|---|---|
+| Endpoints | `POST /moderate` (one post, or up to 64), `GET /healthz`, `GET /metrics` |
+| Response per post | label, confidence, `needs_review`, head scores, path, reason and policy section when the agent answered, `degraded` |
+| Latency (CPU, in the container) | 27 ms for one post; about 5 ms per post in a batch of 64; 5.4 s for two posts escalated to the 4B agent |
+| Privacy | logs hold counts and latency, never text; validation errors never echo input; request ids sanitised |
+| Container | Python 3.12 slim pinned by digest, non-root, read-only file system, all capabilities dropped, 480 MB memory |
+
+Why the classifier is the default and the LLM optional: [DECISIONS D4.1](docs/DECISIONS.md). Build and hardening details: [GUIDE Phase 4](docs/GUIDE.md#phase-4-api-container-write-up).
 
 ## Reproduce
 
@@ -103,4 +128,5 @@ Step by step, including commands that failed: [docs/GUIDE.md](docs/GUIDE.md).
 python -m eval.gate     # the CI check (200 posts, about 1 minute on CPU)
 python -m eval.full     # all of eval_v1, appends results/history.csv
 python -m eval.stress_report && python -m eval.confirm   # Phase 3b tables from the saved runs
+python -m pytest -q      # unit and API tests
 ```

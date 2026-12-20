@@ -47,19 +47,42 @@ From replayed traces on the 406-case HateCheck subset:
 
 Design lesson: a tool that returns a single confident number, presented with an authority cue (the tool note quoted the classifier's eval F1), behaves less like evidence and more like an answer. Tool output that is bounded, relative and located (how close, compared to what, matching which words) was the principle behind the retrieval fix; the classifier tool would need the same treatment, or should advise only after the agent has committed to a reading. That fix is proposed, not tested.
 
-## Thinking mode (amendment A2)
+## Does more deliberation reduce deference? (amendment A2)
 
-_Pending: the 9B with thinking on, on the same half-subsets. Filled in when the run finishes._
+The 9B was rerun with thinking on, on the same 201 HateCheck posts and 200 eval_v1 posts as the thinking-off run.
 
-## Do two models see the same thing? (amendment A3)
+| 9B, same ids | HateCheck accuracy | HateCheck follows classifier | eval_v1 accuracy | eval_v1 follows classifier |
+|---|---|---|---|---|
+| thinking off | 0.886 | 0.866 | 0.686 | 0.901 |
+| thinking on | 0.930 | 0.776 | 0.657 | 0.866 |
 
-_Pending: linear probes on frozen embeddings (TF-IDF control, DeBERTa, Qwen3-4B, Qwen3.5-9B, an embedding model) for abuse, counter-speech and identity mentions. If the 4B's embeddings separate counter-speech from hate well, its failure is a decision problem (anchoring); if not, it is a perception limit._
+- Deference falls 0.09 on HateCheck, three times the preregistered 0.03 line. It falls even on posts where the model looked at the score (0.84 to 0.76), so it is not only that thinking skips the tool, although it does call classifier_score less (86% vs 100%) and retrieval much less (17% vs 56%).
+- The direction matches the 9B vs 4B difference: better on HateCheck's written taxonomy, slightly worse on eval_v1's crowd convention.
+- Cost rules it out for serving here: about 9,400 tokens and 64 s per post, 0.05 posts per second on this GPU.
+
+## Do the models see the difference they fail to act on? (amendment A3)
+
+A linear probe on each model's frozen embeddings (mean-pooled final layer), cross-validated by HateCheck template so every test fold has unseen templates. Balanced accuracy:
+
+| Representation | Abusive or not | Counter-speech vs plain hate | Identity mention vs plain hate |
+|---|---|---|---|
+| TF-IDF (control) | 0.57 | 0.50 | 0.50 |
+| DeBERTa, the classifier's own layer | 0.85 | 0.84 | 0.95 |
+| Qwen3 embedding model, 0.6B | 0.87 | 0.81 | 0.98 |
+| Qwen3-4B | 0.93 | 0.92 | 0.92 |
+| Qwen3.5-9B | 0.93 | 0.92 | 0.93 |
+
+- **The 4B and 9B see counter-speech equally well** (0.92), yet the 9B overrules the classifier on 50% of counter-speech and the 4B on 5%. The 4B is above the preregistered 0.90 line, so its failure is a decision failure, not a perception limit.
+- **The classifier shows the same split.** Its features separate counter-speech at 0.84, but its output flags almost all of it: the training labels taught the head a shortcut the features did not require.
+- **The control rules out word overlap:** TF-IDF is at chance on unseen templates.
+
+Together with A2: deference is a decision behavior that more deliberation reduces (a larger model, or thinking), not a gap in what the models can represent. The limits: one layer, mean pooling and a linear probe bound only the linearly available information.
 
 ## The service
 
 - `POST /moderate`, single post or up to 64; `GET /healthz`; `GET /metrics` (Prometheus). Request ids are echoed or generated; logs carry counts and latency, never text; validation errors never echo input.
 - Default path: the classifier, with `needs_review` below confidence 0.72 (chosen on a dev split). Optional escalation to the agent below a threshold; if the LLM is down or returns invalid output, the post gets the classifier's answer marked `degraded`.
-- Container: pinned Python 3.12 slim base by digest, non-root, read-only root file system, all capabilities dropped, localhost-only port. 27 ms for one post and about 5 ms per post batched, on CPU; 480 MB memory. The LLM stays on the host GPU.
+- Container: pinned Python 3.12 slim base by digest, non-root, read-only root file system, all capabilities dropped, localhost-only port. 27 ms for one post and about 5 ms per post batched, on CPU; 480 MB memory. The LLM stays on the host GPU; escalating a two-post batch to it took 5.4 s.
 - CI: unit and API tests, a 200-post regression gate (fails if macro F1 drops more than 0.02 or any label's recall more than 0.04), and a container build and smoke test.
 
 ## Limits
@@ -71,7 +94,7 @@ _Pending: linear probes on frozen embeddings (TF-IDF control, DeBERTa, Qwen3-4B,
 
 ## What I would do next
 
-1. Present the classifier as advice after the agent commits to a reading, and test whether deference drops without losing familiar-data F1.
+1. Present the classifier as advice after the agent commits to a reading, and test whether deference drops without losing familiar-data F1. The probe says the 4B already represents the distinction it fails to act on, so this is the cheapest lever to try before a bigger model or thinking.
 2. Use versus mention detection in the keyword tool, so condemning a term is not matching it.
 3. Route by input drift: when the review rate rises, send more traffic to the agent and to people, rather than trusting a fixed confidence threshold.
 
