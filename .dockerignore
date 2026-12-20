@@ -1,0 +1,10 @@
+# Allowlist: only what the API image needs
+*
+!requirements-api.txt
+!api/
+!mod/
+!eval/__init__.py
+!docs/POLICY.md
+!prompts/
+!models/clf_deberta-v3-small/
+**/__pycache__

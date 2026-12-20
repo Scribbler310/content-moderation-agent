@@ -1,0 +1,12 @@
+# API container runtime (Linux, Python 3.12, CPU). Checked on PyPI 2026-12-20; ML versions match .venv-train and CI.
+--extra-index-url https://download.pytorch.org/whl/cpu
+torch==2.15.0+cpu
+transformers==5.27.1
+tokenizers==0.23.3
+safetensors==0.8.0
+numpy==2.5.5
+pydantic==2.14.4
+httpx==0.29.0
+fastapi==0.168.3
+uvicorn==0.58.0
+prometheus-client==0.27.0

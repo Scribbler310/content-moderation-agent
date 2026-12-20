@@ -1,0 +1,27 @@
+# docker compose up --build        -> http://127.0.0.1:8000/healthz
+# Optional LLM escalation: start llama-server on the host (scripts/start-llm.ps1), then
+#   MOD_ESCALATE=agent docker compose up
+services:
+  api:
+    build: .
+    image: content-moderation-api:1.0.0
+    ports:
+      - "127.0.0.1:8000:8000"          # local only
+    environment:
+      MOD_ESCALATE: ${MOD_ESCALATE:-none}
+      MOD_ESCALATE_THRESHOLD: ${MOD_ESCALATE_THRESHOLD:-0.5}
+      LLM_BASE_URL: http://host.docker.internal:8081/v1
+      LLM_MODEL: qwen3-4b
+      MOD_LEXICON_DIR: /lexicon
+    volumes:
+      - ./data/lexicon:/lexicon:ro      # approved terms are data: update them without rebuilding
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 3g
+    restart: unless-stopped
