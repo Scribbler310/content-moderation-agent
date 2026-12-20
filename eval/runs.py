@@ -54,7 +54,7 @@ SUMMARY_FIELDS = ["run_id", "time", "pipeline", "model", "prompt_version", "eval
 def save_run(pipeline: str, model: str, rows: list[dict], preds: list[str], metrics: dict, settings: dict,
              prompt_version: str = "", eval_version: str = "eval_v1", subset: str = "", extra_pred: list[dict] | None = None,
              perf: dict | None = None) -> str:
-    run_id = f"{time.strftime('%Y%m%d-%H%M%S')}_{pipeline}"
+    run_id = f"{time.strftime('%Y%m%d-%H%M%S')}_{pipeline}".replace(":", "-")   # ":" is not a file name character on Windows
     rec = {"run_id": run_id, "pipeline": pipeline, "model": model, "prompt_version": prompt_version,
            "eval_version": eval_version, "subset": subset, "git_commit": git_commit(), "settings": settings,
            "metrics": metrics, "perf": perf or {}}

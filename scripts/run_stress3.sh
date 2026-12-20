@@ -10,6 +10,7 @@ $D --eval ood_mhs_v1
 $D --eval robust_v1 --subset data/eval/robust_v1_s1.txt
 $D --eval slang_v1
 export LLM_BASE_URL=http://127.0.0.1:11434/v1
+export LLM_REASONING_EFFORT=none   # qwen3.5 thinks by default; off for a like-for-like comparison with the 4B (T19)
 B="$P -m eval.cli run --pipeline agent --agent-version v2 --model qwen3.5:9b --workers 4"
 $B --eval slang_v1
 $B --eval slang_v1 --lexicon data/lexicon_experiments/slang_v1

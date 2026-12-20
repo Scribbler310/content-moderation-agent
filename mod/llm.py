@@ -20,6 +20,9 @@ ROOT = Path(__file__).resolve().parent.parent
 LLM_BASE_URL = os.environ.get("LLM_BASE_URL", "http://127.0.0.1:8081/v1")
 DECISION_BASE_URL = os.environ.get("DECISION_BASE_URL", "http://127.0.0.1:11434")
 SEED = 20261219
+# Optional thinking control for thinking models served by Ollama's /v1 (e.g. qwen3.5: "none" turns thinking off).
+# Sent only when set, so request bodies and cache keys of runs without it are unchanged. Ollama docs checked 2026-12-19.
+REASONING_EFFORT = os.environ.get("LLM_REASONING_EFFORT") or None
 
 
 class Cache:
@@ -87,6 +90,8 @@ class Client:
     def chat(self, messages: list[dict], schema: dict | None = None, tools: list[dict] | None = None,
              max_tokens: int = 400, tool_choice: str = "auto") -> tuple[dict, bool, float]:
         body = {"model": self.model, "messages": messages, "temperature": 0, "seed": SEED, "max_tokens": max_tokens}
+        if REASONING_EFFORT:
+            body["reasoning_effort"] = REASONING_EFFORT
         if schema is not None:
             body["response_format"] = {"type": "json_schema", "json_schema": {"name": "verdict", "schema": schema, "strict": True}}
         if tools:

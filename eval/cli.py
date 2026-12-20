@@ -150,7 +150,7 @@ def run(a) -> None:
 
     if a.eval in STRESS_SETS:
         # stress sets: save per-post outputs; eval/stress_report.py scores them (accept sets, slices, strengths)
-        rid = f"{time.strftime('%Y%m%d-%H%M%S')}_{name}_{a.eval}"
+        rid = f"{time.strftime('%Y%m%d-%H%M%S')}_{name}_{a.eval}".replace(":", "-")   # model tags like qwen3.5:9b; ":" is not a file name character on Windows
         d = RESULTS / "stress"
         d.mkdir(parents=True, exist_ok=True)
         with (d / f"{rid}.jsonl").open("w", encoding="utf-8", newline="\n") as f:
