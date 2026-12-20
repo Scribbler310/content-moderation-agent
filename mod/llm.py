@@ -61,6 +61,16 @@ class Cache:
             tmp.replace(p)
 
 
+class NullCache:
+    """No caching (the API service: every request goes to the LLM, nothing is written to disk)."""
+
+    def get(self, k: str) -> None:
+        return None
+
+    def put(self, k: str, value: dict) -> None:
+        pass
+
+
 class CacheMiss(RuntimeError):
     """Raised in replay mode (CI) when a needed response is not in the cache."""
 

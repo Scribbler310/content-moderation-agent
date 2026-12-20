@@ -63,6 +63,27 @@ class Classifier:
                       latency_ms=1000 * (time.perf_counter() - t))
 
 
+    def predict_batch(self, texts: list[str], batch_size: int = 32) -> list[Result]:
+        """Same decision as predict(), one forward pass per batch (the API's batch endpoint)."""
+        out: list[Result] = []
+        for i in range(0, len(texts), batch_size):
+            chunk = texts[i:i + batch_size]
+            t = time.perf_counter()
+            enc = self.tok(chunk, truncation=True, max_length=128, padding=True, return_tensors="pt").to(self.device)
+            with self._lock, self.torch.no_grad():
+                P = self.torch.softmax(self.net(**enc).logits.float(), -1).cpu().numpy()
+            ms = 1000 * (time.perf_counter() - t) / len(chunk)
+            for arr in P:
+                p = dict(zip(LABELS, arr.tolist()))
+                label = LABELS[int(np.argmax(arr * self.weights))]
+                cal = arr ** (1 / self.temperature)
+                cal = cal / cal.sum()
+                out.append(Result(label=label, confidence=float(cal[LABELS.index(label)]), probs=p, path="classifier",
+                                  scores={"abuse": p["toxic"] + p["harassment"], "targeted": p["harassment"], "spam": p["spam"]},
+                                  latency_ms=ms))
+        return out
+
+
 def _parse_verdict(content: str) -> Verdict:
     return Verdict.model_validate(json.loads(content))
 
