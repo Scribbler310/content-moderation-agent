@@ -54,3 +54,13 @@ Question: why does qwen3.5:9b defer to classifier_score less than qwen3-4b? Defe
 - **Disagreement traces.** For every agent run, replay from cache and record each tool's output, the verdict, its stated confidence, its reason and policy section. Report how often the agent overrules the classifier by classifier confidence, by direction, by HateCheck family, by what the other tools said, and whether its reason addresses the classifier.
 
 All descriptive; no significance claims.
+
+## Amendment A3 (2026-12-20, representation probe, written before any embedding was extracted)
+
+Question: does the 4B fail on counter-speech because it cannot tell it apart from hate (perception), or because it defers to the classifier although its representation separates them (decision)?
+
+- **Representations of each HateCheck case** (the post text alone, no prompt): qwen3-4b and qwen3.5-9b final layer, mean-pooled (llama-server `--embeddings --pooling mean`, options checked in its `--help`); the fine-tuned DeBERTa classifier's final layer (mean-pooled); qwen3-embedding 0.6B (a purpose-built embedding model, via Ollama); and TF-IDF (word and character counts) as a lexical control.
+- **Probe:** standardised logistic regression, C chosen from {0.01, 0.1, 1} by the same grouped CV for every representation; 5-fold cross-validation grouped by HateCheck template (`templ_id`, 845 templates), so test folds contain only unseen templates. Metric: balanced accuracy.
+- **Tasks:** (T1) abusive or not, all 3,728 cases; (T2) counter-speech and negation (`counter_quote_nh`, `counter_ref_nh`, `negate_neg_nh`) against plain hate (the "hate, plain" family); (T3) neutral or positive identity mentions (`ident_neutral_nh`, `ident_pos_nh`) against plain hate.
+- **Reading:** if the 4B probe reaches 0.90 or more on T2 while the 4B agent leaves only 7% of counter-speech alone, the 4B represents the difference and the failure is in the decision (deferring). If it is 0.70 or less, it is a perception limit. Any gain is read relative to the TF-IDF control: separation that word counts already give is lexical, not understanding.
+- Descriptive; no significance claims. Limitations stated in advance: mean pooling of the raw text is not the representation the agent uses when it decides (that one includes the prompt and tool outputs), and a linear probe can miss non-linear information.
