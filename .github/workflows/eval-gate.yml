@@ -39,3 +39,40 @@ jobs:
         run: python -m pytest -q
       - name: Regression gate (200 posts, replayed LLM cache)
         run: python -m eval.gate
+
+  container:
+    # Builds the API image and smoke-tests it. Needs the classifier weights, so it only runs
+    # when the classifier-v1 release asset exists; otherwise it reports a skip and passes.
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    needs: gate
+    steps:
+      - uses: actions/checkout@v7
+      - name: Fetch the classifier (release asset)
+        id: clf
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release download classifier-v1 -p 'clf_deberta-v3-small.tar.gz*' -D /tmp/clf; then
+            (cd /tmp/clf && sha256sum -c clf_deberta-v3-small.tar.gz.sha256)
+            mkdir -p models && tar -xzf /tmp/clf/clf_deberta-v3-small.tar.gz -C models
+            echo "have=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "No classifier-v1 release yet: container build skipped." >> "$GITHUB_STEP_SUMMARY"
+            echo "have=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Build
+        if: steps.clf.outputs.have == 'true'
+        run: docker build -t content-moderation-api:ci .
+      - name: Smoke test
+        if: steps.clf.outputs.have == 'true'
+        run: |
+          docker run -d --name api -p 8000:8000 --read-only --tmpfs /tmp --cap-drop ALL content-moderation-api:ci
+          for i in $(seq 1 40); do curl -sf http://127.0.0.1:8000/healthz && break; sleep 3; done
+          curl -sf http://127.0.0.1:8000/moderate -H 'Content-Type: application/json' \
+            -d '{"posts":[{"text":"see you at the meetup"},{"text":"buy cheap followers now"}]}' | tee /tmp/out.json
+          python3 -c "import json; r=json.load(open('/tmp/out.json'))['results']; assert len(r)==2 and all(x['label'] in ('toxic','harassment','spam','ok') for x in r)"
+          if docker logs api 2>&1 | grep -q "meetup"; then echo "post text leaked into logs"; exit 1; fi
+      - name: Stop
+        if: always() && steps.clf.outputs.have == 'true'
+        run: docker rm -f api || true
