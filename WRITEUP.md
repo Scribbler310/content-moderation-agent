@@ -10,7 +10,7 @@ A social platform or forum needs every post labelled **toxic**, **harassment**, 
 
 1. **On data like its training data, the fine-tuned classifier wins:** macro F1 0.812 against 0.791 for the best agent, at 8 ms instead of 10 s per post.
 2. **On unfamiliar data, the classifier's lead is partly a shortcut.** It flags almost any mention of an identity group and nearly all counter-speech; a plain LLM prompt beats it on functional hate-speech tests (0.852 against 0.771).
-3. **The agent does not get the best of both, because it defers to the classifier.** Given the classifier's score as a tool, it gives the same flag decision on 95% to 97% of posts and silently: its stated reasons mention the score in 0% to 3% of cases. Remove that tool and it reads context like the plain prompt again (0.857 on HateCheck) but loses 0.105 macro F1 on the familiar set.
+3. **The agent does not get the best of both, because it defers to the classifier.** Given the classifier's score as a tool, the 4B gives the same flag decision on 95% to 97% of posts and silently: its stated reasons mention the score in under 1% of cases. Remove that tool and it reads context like the plain prompt again (0.857 on HateCheck) but loses 0.105 macro F1 on the familiar set.
 4. **So the served system is the classifier plus a review queue,** with LLM escalation as an option. The queue, not an LLM vote, is where uncertain posts go, because the classifier's confidence is well calibrated on familiar data and visibly drifts on unfamiliar data, which is itself the signal to watch.
 
 ## How it was measured
@@ -43,7 +43,7 @@ From replayed traces on the 406-case HateCheck subset:
 - **When retrieval or the keyword matcher disagrees with the classifier,** the 4B sides with the classifier in 82% and 92% of those conflicts; the 9B in 70% and 85%.
 - **Overrules track the classifier's confidence.** Below 0.6 the classifier is wrong 32% of the time; the 4B overrules 15% and the 9B 28%. Above 0.95 it is wrong 5% of the time and both overrule 1%. Overrules below 0.95 are 80% to 100% correct, so the models are not overruling at random; the 4B just does it too rarely.
 - **Counter-speech is where the models differ most:** the 9B overrules the classifier on 50% of counter-speech, the 4B on 5%.
-- **The deference is silent.** Reasons cite the policy, not the score. A reviewer reading the agent's explanation would not know the classifier decided.
+- **The deference is silent.** Reasons cite the policy, not the score (the 4B mentions it in under 1% of decisions, the 9B in 0% to 8% depending on the server). A reviewer reading the agent's explanation would not know the classifier decided.
 
 Design lesson: a tool that returns a single confident number, presented with an authority cue (the tool note quoted the classifier's eval F1), behaves less like evidence and more like an answer. Tool output that is bounded, relative and located (how close, compared to what, matching which words) was the principle behind the retrieval fix; the classifier tool would need the same treatment, or should advise only after the agent has committed to a reading. That fix is proposed, not tested.
 

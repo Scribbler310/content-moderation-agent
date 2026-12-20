@@ -1,13 +1,64 @@
 # content-moderation-agent
 
+**Should a forum's moderation run on an LLM agent or a small fine-tuned classifier?** This project measures it properly, explains why the answer flips on unfamiliar data, and ships the result as a containerised API. Everything runs locally on one consumer AMD GPU with open-weight models, for $0.
+
 [![eval gate](https://github.com/OWNER/content-moderation-agent/actions/workflows/eval-gate.yml/badge.svg)](https://github.com/OWNER/content-moderation-agent/actions/workflows/eval-gate.yml)
 <!-- replace OWNER once the repository has a GitHub remote -->
 
 > **Content warning:** this repository contains, and its results quote, short examples of toxic, harassing and abusive text taken from public research datasets. They are there only to evaluate moderation systems.
 
-An LLM agent that labels social media and forum posts as **toxic**, **harassment**, **spam** or **ok**, compared against a fine-tuned small classifier and a plain prompt. The core of the project is the evaluation: a frozen, versioned eval set; one harness that scores every pipeline the same way (per-label precision, recall and F1, latency, tokens and cost per 1,000 posts); a classifier-then-agent cascade; an error analysis; and a CI check that fails a pull request when quality drops. Everything runs locally on a consumer AMD GPU (Radeon RX 9070 XT, 16 GB). No cloud, $0 budget.
+Posts are labelled **toxic**, **harassment**, **spam** or **ok**. The short version of the findings is in [WRITEUP.md](WRITEUP.md); every choice and its reason is in [docs/DECISIONS.md](docs/DECISIONS.md).
 
-**Status:** complete through Phase 4: evaluation, wider tests on unfamiliar data with preregistered statistics, and a containerised API. No paid API is used anywhere. The short version of the findings: [WRITEUP.md](WRITEUP.md). Decisions: [docs/DECISIONS.md](docs/DECISIONS.md).
+![Five pipelines on familiar and unfamiliar data](docs/img/familiar_vs_unfamiliar.png)
+
+## Findings
+
+1. **On familiar data the 8 ms classifier beats the 10 s agent** (macro F1 0.812 vs 0.791 on the full 1,907-post eval set).
+2. **On unfamiliar data the classifier's lead was partly a shortcut.** It learned that identity mentions mean abuse (73% of such training posts are labelled abusive vs 54% of others) and flags nearly all counter-speech. A plain LLM prompt beats it on HateCheck functional tests.
+3. **The agent inherits the shortcut because it defers to the classifier's score,** silently: the 4B makes the same decision on 95% to 97% of posts, and its reasons mention the score in under 1% of cases. Remove that one tool and it reads context again. A probe of the model's embeddings shows it *can* tell counter-speech from hate (0.92); it lets the score overrule it.
+4. **A larger model defers less.** The 9B is significantly better on HateCheck (+0.071, Holm-adjusted p < 0.001); turning on its thinking mode lowers deference further (exploratory), at 64 s per post.
+
+## What ships, and why
+
+| Option | Quality | p95 latency | Energy cost per 1k posts | Decision |
+|---|---|---|---|---|
+| Classifier + review queue below 0.72 confidence | best on familiar data; confidence drifts on unfamiliar data, which the review rate exposes | 8.5 ms (GPU), 27 ms (CPU container) | $0.0001 | **default** |
+| Classifier, then agent for uncertain posts | no gain over the classifier with calibrated confidence | 8.2 s for escalated posts | $0.0014 | optional (`MOD_ESCALATE=agent`) |
+| Agent on every post | -0.021 F1 on familiar data, defers to the classifier anyway | 10.4 s | $0.0146 | not served |
+
+The review rate (`needs_review / posts` on `/metrics`) is the drift alarm: when it rises, the input no longer looks like the training data and the classifier's confidence stops meaning what it did.
+
+## What this project demonstrates
+
+- **Evaluation design:** a frozen, checksummed eval set; one harness for every pipeline (per-label F1 with bootstrap intervals, latency, tokens, cost); stress sets the models never saw; a CI gate that fails a pull request when quality drops.
+- **Honest statistics:** hypotheses, subsets and pass rules preregistered before the runs, exact McNemar tests with Holm correction, power analysis, and dated amendments for every change of plan.
+- **Agent and tool design:** a policy-grounded agent with JSON-schema output and four tools; an analysis of how it weighs conflicting tool outputs; a human-in-the-loop lexicon for new slang.
+- **Explaining results, not just reporting them:** training-label base rates, tokenizer fragmentation, replayed agent traces, and linear probes on model embeddings.
+- **ML engineering on AMD:** fine-tuning with ROCm PyTorch on native Windows, llama.cpp serving, calibration (temperature scaling).
+- **Shipping:** FastAPI service with request ids, Prometheus metrics, graceful LLM fallback and no post text in logs; a pinned, non-root, read-only container; CI.
+
+## Quickstart: run the API
+
+```bash
+docker compose up --build -d                     # http://127.0.0.1:8000, healthy in about 9 s
+curl -s http://127.0.0.1:8000/moderate -H 'Content-Type: application/json' \
+  -d '{"posts":[{"id":"1","text":"see you at the meetup"},{"id":"2","text":"cheap followers, DM me"}]}'
+curl -s http://127.0.0.1:8000/metrics | grep '^moderation_'
+MOD_ESCALATE=agent docker compose up -d          # optional: escalate uncertain posts to llama-server on the host (port 8081)
+docker compose down
+```
+
+The model weights are not in the repository: train them with [GUIDE step 1.7](docs/GUIDE.md#17-baseline-2-fine-tuned-deberta-v3-small), or download the `classifier-v1` release asset once one is published.
+
+| | |
+|---|---|
+| Endpoints | `POST /moderate` (one post, or up to 64), `GET /healthz`, `GET /metrics` |
+| Response per post | label, confidence, `needs_review`, head scores, path, reason and policy section when the agent answered, `degraded` |
+| Latency (CPU, in the container) | 27 ms for one post; about 5 ms per post in a batch of 64; 5.4 s for two posts escalated to the 4B agent |
+| Privacy | logs hold counts and latency, never text; validation errors never echo input; request ids sanitised |
+| Container | Python 3.12 slim pinned by digest, non-root, read-only file system, all capabilities dropped, 480 MB memory |
+
+Why the classifier is the default and the LLM optional: [DECISIONS D4.1](docs/DECISIONS.md). Build and hardening details: [GUIDE Phase 4](docs/GUIDE.md#phase-4-api-container-write-up).
 
 ## Architecture
 
@@ -85,6 +136,8 @@ What it shows:
 - **The classifier learned a shortcut.** In its training data, posts mentioning an identity group are labelled abusive 73% of the time against 54% for other posts, and on HateCheck it flags almost any identity mention and nearly all counter-speech. Its calibration does not transfer either: at the confidence where it is 91% right on eval_v1, it is 82% right on HateCheck, with 10% confident wrong answers.
 - **LLMs read context better off familiar data,** and resist corrupted text better: homoglyphs triple the classifier's tokens per word (1.4 to 3.0), typos barely change them.
 - **The agent defers to the classifier's score.** It gives the same flag decision on 95% to 97% of posts and is right on only 10% to 22% of the posts the classifier gets wrong. That is why it wins on eval_v1 and trails the plain prompt on HateCheck. Without the classifier tool (exploratory) it matches the plain prompt on HateCheck (0.857) but loses 0.105 macro F1 on eval_v1.
+![Classifier error rate and agent overrule rate by classifier confidence](docs/img/overrules.png)
+
 - **A larger model defers less.** Qwen3.5 9B is significantly better than the 4B on HateCheck (+0.071, Holm-adjusted p < 0.001) and worse on eval_v1 (-0.043, not significant after correction): it reads the written policy more literally, which matches HateCheck's labels and not eval_v1's crowd convention.
 - **A learned router does not beat classifier confidence** (+0.005, no evidence of a difference) and loses to it on unfamiliar data. Even perfect routing gains only 3 to 5 points, because the agent is rarely right where the classifier is wrong.
 - **Living lexicon:** new terms are discovered automatically, drafted by the LLM, and approved by a person into a data file; a definition reaches the agent only when its term appears. With the 9B agent it helped (abusive slang caught 0.94 to 1.00, no benign loss). With the 4B it did not: the confident classifier overruled definitions, and mentions of a term to condemn it were flagged. LLM drafts matched the reviewed glossary on abusive versus benign for only 7 of 12 terms, so a human approver stays in the loop.
@@ -97,28 +150,19 @@ Statistics: [results/confirmatory.md](results/confirmatory.md). Reasons behind e
 
 Every pipeline also returns an abuse score from 0 to 1. On posts where human raters disagreed, the fine-tuned models rank best (Spearman 0.53 on borderline posts) but are overconfident: 66% of borderline posts get a score near 0 or 1. The d3:4b decision model's probability is the best calibrated (ECE 0.11 vs 0.41), while LLM self-reported scores are inflated. Full tables: [results/baselines.md](results/baselines.md).
 
-## Run the API
+## Repository map
 
-```bash
-docker compose up --build -d                     # http://127.0.0.1:8000, healthy in about 9 s
-curl -s http://127.0.0.1:8000/moderate -H 'Content-Type: application/json' \
-  -d '{"posts":[{"id":"1","text":"see you at the meetup"},{"id":"2","text":"cheap followers, DM me"}]}'
-curl -s http://127.0.0.1:8000/metrics | grep '^moderation_'
-MOD_ESCALATE=agent docker compose up -d          # optional: escalate uncertain posts to llama-server on the host (port 8081)
-docker compose down
-```
-
-The model weights are not in the repository: train them with [GUIDE step 1.7](docs/GUIDE.md#17-baseline-2-fine-tuned-deberta-v3-small), or download the `classifier-v1` release asset once one is published.
-
-| | |
+| Path | What it holds |
 |---|---|
-| Endpoints | `POST /moderate` (one post, or up to 64), `GET /healthz`, `GET /metrics` |
-| Response per post | label, confidence, `needs_review`, head scores, path, reason and policy section when the agent answered, `degraded` |
-| Latency (CPU, in the container) | 27 ms for one post; about 5 ms per post in a batch of 64; 5.4 s for two posts escalated to the 4B agent |
-| Privacy | logs hold counts and latency, never text; validation errors never echo input; request ids sanitised |
-| Container | Python 3.12 slim pinned by digest, non-root, read-only file system, all capabilities dropped, 480 MB memory |
-
-Why the classifier is the default and the LLM optional: [DECISIONS D4.1](docs/DECISIONS.md). Build and hardening details: [GUIDE Phase 4](docs/GUIDE.md#phase-4-api-container-write-up).
+| `api/` | FastAPI service (`/moderate`, `/healthz`, `/metrics`) |
+| `mod/` | pipelines (classifier, plain prompt, agent), tools, prompts, LLM client, retrieval, lexicon |
+| `eval/` | harness, metrics, cost model, CI gate, statistics (`confirm.py`), analyses (mechanisms, disagreement, probe) |
+| `baselines/` | TF-IDF baseline and classifier fine-tuning |
+| `scripts/` | dataset building, stress sets, run queues, traces, figures, LLM server launcher |
+| `data/eval/` | the frozen eval set and subset id lists (raw datasets are downloaded, never committed) |
+| `results/` | committed run records, tables and reports |
+| `cache/ci/` | replayed LLM responses so CI runs without a GPU |
+| `docs/` | [GUIDE](docs/GUIDE.md) (step-by-step lab notebook, including what failed), [DECISIONS](docs/DECISIONS.md), [DATA](docs/DATA.md), [POLICY](docs/POLICY.md), [PREREGISTRATION](docs/PREREGISTRATION.md), [ERROR_ANALYSIS](docs/ERROR_ANALYSIS.md) |
 
 ## Reproduce
 
