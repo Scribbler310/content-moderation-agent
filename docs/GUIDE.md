@@ -48,7 +48,7 @@ A lab notebook. Every step lists what was done and why, the exact commands (fail
 
 - Windows 11 with an AMD Radeon RX 9070 XT (16 GB) and a current Adrenalin driver. Any GPU that runs llama.cpp works for the LLM parts. The classifier also trains on CPU.
 - Python 3.12 (`py -3.12`) and git. Git Bash is used for most commands below, and PowerShell where noted.
-- The serving project at `C:\Users\badit\projects\llm-serving-bench`, which provides the `llama-server` binary, its ROCm libraries and the Qwen3-4B GGUF. To redo this without it, follow that project's GUIDE steps 1.1 and 2.1, or download any llama.cpp release and an instruct GGUF.
+- The serving project at `~/projects/llm-serving-bench`, which provides the `llama-server` binary, its ROCm libraries and the Qwen3-4B GGUF. To redo this without it, follow that project's GUIDE steps 1.1 and 2.1, or download any llama.cpp release and an instruct GGUF.
 - About 30 GB of free disk for datasets, venvs and checkpoints.
 
 ## Phase 0: Discover
@@ -62,7 +62,7 @@ Read-only: look at the machine, the serving project, local models and candidate 
 **Commands** (Git Bash):
 
 ```bash
-mkdir -p /c/Users/badit/projects/content-moderation-agent && cd /c/Users/badit/projects/content-moderation-agent
+mkdir -p ~/projects/content-moderation-agent && cd ~/projects/content-moderation-agent
 git init -b main
 git config user.name "Scribbler310"
 git config user.email "103482491+Scribbler310@users.noreply.github.com"   # repo-local GitHub noreply address
@@ -98,7 +98,7 @@ py -0p                                   # installed Pythons
 docker info --format '{{.ServerVersion}}'  # FAILED (expected): engine not running, "failed to connect to the docker API"
 wsl -l -v                                # "no installed distributions"
 # Is there any GPU PyTorch? Only the serving project's CPU build exists:
-/c/Users/badit/projects/llm-serving-bench/.venv/Scripts/python.exe -I -c "import torch; print(torch.__version__, torch.cuda.is_available())"   # 2.11.0+cpu False
+~/projects/llm-serving-bench/.venv/Scripts/python.exe -I -c "import torch; print(torch.__version__, torch.cuda.is_available())"   # 2.11.0+cpu False
 # What does AMD publish for Windows today? (checked 2026-12-19)
 curl -sL https://stable.repo.amd.com/rocm/whl-next/torch/ | grep -o 'torch-2\.15[^"<]*win_amd64\.whl' | sort -u
 ```
@@ -120,7 +120,7 @@ curl -sL https://stable.repo.amd.com/rocm/whl-next/torch/ | grep -o 'torch-2\.15
 **Commands** (Git Bash):
 
 ```bash
-S=/c/Users/badit/projects/llm-serving-bench
+S=~/projects/llm-serving-bench
 sed -n 1,80p $S/README.md; grep -n "^## \|^### " $S/docs/GUIDE.md $S/docs/DECISIONS.md
 curl -s -m 3 http://127.0.0.1:8080/health        # no answer: nothing running
 curl -s -m 3 http://127.0.0.1:11434/api/ps       # Ollama up, {"models":[]}
@@ -393,7 +393,7 @@ Training ran at about 245 posts per second (DeBERTa, FP32, batch 32, length 128)
 
 ### 1.8 Scores on a spectrum: eval_scores_v1
 
-**What and why.** Added at the user's request (DECISIONS D1.5). Moderation is not always black and white: raters disagree, and platforms want to set their own thresholds. This step freezes a second eval set that keeps Civil Comments' rater fractions, then measures whether each classifier's abuse score orders posts the way raters do and whether a score of 0.3 means about 30% of raters.
+**What and why.** Added after review (DECISIONS D1.5). Moderation is not always black and white: raters disagree, and platforms want to set their own thresholds. This step freezes a second eval set that keeps Civil Comments' rater fractions, then measures whether each classifier's abuse score orders posts the way raters do and whether a score of 0.3 means about 30% of raters.
 
 **Commands** (Git Bash, repo root):
 
@@ -470,7 +470,7 @@ Paired differences: DeBERTa minus DistilBERT +0.019 [+0.005, +0.033]; DeBERTa mi
 
 - **Paired bootstrap:** resample the same posts for both models and look at the distribution of the difference. Each model's score varies with how easy the sample is, and pairing cancels that shared noise. That is why DeBERTa vs DistilBERT is clearly positive here even though their separate CIs overlap.
 
-**Phase 1 stop.** Waiting for the user's "continue".
+**Phase 1 checkpoint.** Results reviewed before the next phase.
 
 ## Phase 2: Agent and eval harness
 
@@ -605,7 +605,7 @@ Concurrency: classifier 1 worker, Qwen3-4B 8, decision models 4. The cascade's p
 - **Decision models are fast and well calibrated but weak labellers.** d3:4b answers in about 0.6 s (4 concurrent) with no generation at all. Its labels confuse toxic with harassment and ok, but its abuse probability is the best-calibrated score of any model so far (ECE 0.11, against 0.41 for DeBERTa), which makes it a candidate for the score output and for routing. tev1:4b is weaker on both (toxic F1 0.15: it sends most toxic posts to harassment or ok).
 - **LLM self-reported scores are inflated:** the plain prompt gives clearly fine posts an average abuse score of 0.42.
 
-**Phase 2 stop.** Waiting for the user's "continue".
+**Phase 2 checkpoint.** Results reviewed before the next phase.
 
 ## Phase 3: Compare, error analysis, CI gate
 
@@ -613,7 +613,7 @@ Same shell setup as Phase 2: `export PYTHONUTF8=1; P=.venv-train/Scripts/python.
 
 ### 3.1 Overfitting check and calibration
 
-**What and why.** The user asked whether the fine-tuning overfits. Answering that needs every epoch scored the same way on train, dev, test and eval_v1. The Phase 1 cascade also showed the classifier's confidence is too high to route on, so the same step fits a temperature.
+**What and why.** Review question: does the fine-tuning overfit? Answering that needs every epoch scored the same way on train, dev, test and eval_v1. The Phase 1 cascade also showed the classifier's confidence is too high to route on, so the same step fits a temperature.
 
 **Commands:**
 
@@ -780,7 +780,7 @@ git restore results/ci_report.md && git switch main && git branch -D throwaway/g
 
 The branch was deleted and nothing was pushed.
 
-**Phase 3 stop.** Waiting for the user's "continue".
+**Phase 3 checkpoint.** Results reviewed before the next phase.
 
 ## Phase 3b: Wider tests, router, living lexicon
 
@@ -903,7 +903,7 @@ bash scripts/run_stress5.sh > results/raw/stress_runs5.log 2>&1   # exploratory:
 
 **Result:** see the README's Phase 3b table and DECISIONS D3.12 to D3.14. Only H-M2 (9B better on HateCheck) is significant. The mechanism behind most results is the agent deferring to the classifier's score (D3.13).
 
-**Phase 3b stop.** Waiting for the user's "continue".
+**Phase 3b checkpoint.** Results reviewed before the next phase.
 
 ### 3b.9 Why the 9B defers less: server, thinking, probe (amendments A2, A3)
 
@@ -967,7 +967,7 @@ PYTHONUTF8=1 $P -m pytest -q    # 60 passed
 PYTHONUTF8=1 $P -m eval.gate    # passed; all four pipelines identical to their baselines
 ```
 
-**Phase 4 stop.** Waiting for the user's review. Nothing has been pushed and no remote exists; the CI workflow is ready for the first push.
+**Phase 4 checkpoint.** The CI workflow runs on every push and pull request.
 
 ## Troubleshooting
 

@@ -37,7 +37,7 @@ Read-only checks. Nothing was installed or changed.
 
 | Item | Found |
 |---|---|
-| Location | `C:\Users\badit\projects\llm-serving-bench` (separate repo; this project sits beside it, not inside it) |
+| Location | `~/projects/llm-serving-bench` (separate repo; this project sits beside it, not inside it) |
 | State | Paused 2026-12-19 after its Phase 2. Kubernetes, gateway and monitoring phases not built |
 | Engine | llama.cpp `llama-server` build b13468 (commit 87a9305f0), official Windows ROCm 10.0 zip, in `vendor/rocm/` |
 | ROCm libraries | `.venv-rocm` (AMD `rocm[libraries]==10.0.0` + `rocm-sdk-device-gfx1201==10.0.0`), put on PATH by `tools/rocm-env.ps1` |
@@ -60,12 +60,8 @@ Metadata is from the serving project's GGUF header scan (its docs/inventory.md, 
 | ministral-3:8b | 8B | Q4_K_M | 6.02 | 262,144 | Apache-2.0 (Ollama page) | Ollama blob `3ea32f882c99` | alternative 8B, different family |
 | phi4-mini:3.8b | 3.8B | Q4_K_M | 2.49 | 131,072 | MIT | Ollama blob `3c168af1dea0` | alternative 4B, different family |
 | gemma4:12b | 12B | Q4_K_M | 7.38 | 262,144 | Apache-2.0 | Ollama blob `bb722270d543` | optional larger point |
-| qwen2.5-coder:7b | 7B | Q4_K_M | 4.68 | 32,768 | Apache-2.0 | Ollama | code model, not suited |
-| deepseek-r1:14b | 14B | Q4_K_M | 8.99 | 131,072 | MIT | Ollama | long reasoning output, slow per post |
-| gpt-oss:20b | 20B MoE | MXFP4 | 13.79 | 131,072 | Apache-2.0 | Ollama | fits, but little room for KV cache |
-| hermes4:14b, nouscoder:14b | 14B | Q6_K | 12.12 | 40,960 / 81,920 | Apache-2.0 | Ollama | large; nouscoder is a code model |
-| defiant-fable:9b (+mtp), gpt-oss-heretic:20b | 9B / 20B | Q8_0 / IQ4_NL | 10.5 / 11.8 | | Apache-2.0 | Ollama and `C:\Users\badit\AI-models\gguf` | uncensored merges: unknown moderation behaviour, excluded |
-| d3:4b, tev1:4b | 4B | Q8_0 | 5.2 / 4.6 | 262,144 | Apache-2.0 / none | Ollama | narrow community fine-tunes, excluded |
+| other local models (code models, long-reasoning models, a 20B MoE, community merges) | 7B to 20B | | | | | Ollama | not suited: code-only, slow per post, too large for KV cache room, or unknown moderation behaviour |
+| d3:4b, tev1:4b | 4B | Q8_0 | 5.2 / 4.6 | 262,144 | Apache-2.0 / none | Ollama | narrow community fine-tunes; later added as a comparison pipeline (DECISIONS D1.7) |
 
 Hugging Face cache (`~/.cache/huggingface/hub`): Qwen3-4B-Instruct-2507 safetensors (the source of the GGUFs) and non-chat models (vision, speech, time series). No LM Studio folder.
 

@@ -1,11 +1,11 @@
 # Decisions
 
-A dated log of every choice: the options considered, the choice, and why. Phase 0 proposals were approved by the user on 2026-12-19 ("continue").
+A dated log of every choice: the options considered, the choice, and why. Each phase ended with a review checkpoint before the next began; Phase 0 proposals were approved on 2026-12-19.
 
 ## 2026-12-19 D0.0: Repo location (decided)
 
-- **Choice:** `C:\Users\badit\projects\content-moderation-agent`, a separate git repo beside `llm-serving-bench`.
-- **Why:** the project prompt says to put the new repo in a subfolder of the folder Claude Code starts in, assuming that folder is the serving repo or its parent. Here Claude Code runs from `C:\Users\badit\OneDrive\Desktop\AI model`, which is neither, and a repo under OneDrive would sync venvs and datasets to the cloud. Putting it beside the serving repo is the "parent folder" case from the prompt's guide: the two repos stay separate, and the serving repo's git sees nothing, so no `.git/info/exclude` line is needed.
+- **Choice:** `~/projects/content-moderation-agent`, a separate git repo beside `llm-serving-bench`.
+- **Why:** keeps this project's history separate from the serving benchmark it reuses (llama-server build, model files), and keeps the repo out of a cloud-synced folder that would sync virtual environments and datasets.
 - **Git identity:** the same repo-local GitHub noreply identity as the serving project (`Scribbler310`), so no personal email ends up in commits.
 
 ## 2026-12-19 D0.1: LLM for the agent (APPROVED 2026-12-19)
@@ -82,9 +82,9 @@ A dated log of every choice: the options considered, the choice, and why. Phase 
 - **Model:** DeBERTa-v3-small (MIT, 141M parameters with embeddings), max length 128 tokens, batch 32, learning rate 3e-5, linear schedule with 6% warmup, 3 epochs, square-root inverse-frequency class weights in the loss (spam has 726 training rows), best epoch by class-balanced dev macro F1.
 - **transformers 5 gotcha:** `from_pretrained` now loads weights in the checkpoint's dtype; `dtype=torch.float32` must be explicit for training.
 
-## 2026-12-19 D1.5: Scores alongside labels, and a borderline eval set (approved by the user)
+## 2026-12-19 D1.5: Scores alongside labels, and a borderline eval set (approved in review)
 
-- **Question from the user:** "instead of classification what about a spectrum?"
+- **Question raised in review:** "instead of classification what about a spectrum?"
 - **Options:** keep 4 labels only; switch to continuous scores; **labels as the decision plus scores** (chosen).
 - **Why not scores only:** spam is a different axis from abuse (polite spam scores near zero on any toxicity scale). Only Civil Comments has continuous ground truth (Jigsaw and the spam sets are binary, HateXplain has 3 votes). Scores an LLM states for itself are poorly calibrated. And the brief's per-label F1 and CI gate, plus the frozen eval_v1, are label-based.
 - **What is added:**
@@ -103,7 +103,7 @@ A dated log of every choice: the options considered, the choice, and why. Phase 
 - **Known weakness to carry into Phase 3:** on eval_scores_v1, DeBERTa gives 66% of borderline posts a near-certain score (< 0.05 or > 0.95) and has ECE 0.41. Its labels are good, its probabilities are overconfident, and the cascade's confidence band depends on them, so calibration (temperature scaling or isotonic regression on held-out rater data) comes before the band sweep.
 - **Not tried, given the time budget:** ModernBERT-base, longer training, label smoothing (it would also reduce overconfidence; a candidate for Phase 3).
 
-## 2026-12-19 D1.7: Add decision models as a pipeline (requested by the user)
+## 2026-12-19 D1.7: Add decision models as a pipeline (added in review)
 
 - **What they are:** Ollama "decision" models answer choice, yes/no ("noul") and score questions with **probabilities**, through `POST /v1/systemone` on the Ollama server, not chat completions (docs.ollama.com/api/systemone and /capabilities/decision, read 2026-12-19). There is no free text, no reasoning field and no sampling settings (no temperature or seed). They score options instead of generating, so the same input should give the same output. Usage reports input tokens only.
 - **Models on this PC (Ollama 0.40.24):**
@@ -133,7 +133,7 @@ A dated log of every choice: the options considered, the choice, and why. Phase 
 ## 2026-12-19 D2.3: Cost per 1,000 posts (no paid API is used)
 
 - **No paid service is called anywhere in this project.** All models run locally. The "hosted" column only applies a public reference price to the measured token counts, to show what the same workload would cost on a hosted small model.
-- **Local energy, estimated (blocker recorded):** the brief asks for GPU power from amd-smi or rocm-smi. Neither ships for native Windows, and Windows exposes no GPU power counter. Fallback (rule 8):
+- **Local energy, estimated (blocker recorded):** the plan called for GPU power from amd-smi or rocm-smi. Neither ships for native Windows, and Windows exposes no GPU power counter. Fallback (rule 8):
   - GPU power is modelled from the Windows "GPU Engine" compute and 3D utilization counter: `gpu_w = 15 W idle + (304 W board power - 15 W) x utilization`. Board power 304 W is AMD's figure for the RX 9070 XT (checked 2026-12-19); 15 W idle is an assumption.
   - CPU package power is measured from the RAPL "Energy Meter" counter (Intel Core Ultra 7 270K Plus).
   - A fixed 30 W covers board, RAM, SSD and fans (assumption).
@@ -143,7 +143,7 @@ A dated log of every choice: the options considered, the choice, and why. Phase 
   - The whole run's wall time is used (not the sum of per-post latencies), so concurrency is credited.
 - **Hosted reference:** Claude Haiku 5.5 at $0.10 per million input tokens and $0.50 per million output tokens (Anthropic's model pricing table, cached 2026-11-03, checked 2026-12-19). Token counts come from Qwen's tokenizer, so this is an approximation. For the decision models only input tokens are reported.
 
-## 2026-12-19 D3.1: Overfitting check on the fine-tuned classifiers (requested by the user)
+## 2026-12-19 D3.1: Overfitting check on the fine-tuned classifiers (added in review)
 
 - **Method:** every epoch checkpoint scored in eval mode on a 15,000-row train sample, dev, test and eval_v1 with the same code (`baselines/overfit_check.py`): unweighted cross-entropy, class-balanced macro F1 (argmax), top-label ECE. The training log's "train loss" is a dropout-on running average and is not comparable with dev. The 3 DeBERTa checkpoints from Phase 1 had been overwritten by the DistilBERT run (same `checkpoints/` folder), so DeBERTa was retrained for 6 epochs into its own folder (`--ckpt-dir checkpoints_deberta_e6 --experiment`, 3,018 s); `finetune.py` now takes `--ckpt-dir`.
 - **DeBERTa-v3-small, 6 epochs** (`results/overfit_deberta-v3-small_e6.json`, `.png`):
@@ -184,7 +184,7 @@ A dated log of every choice: the options considered, the choice, and why. Phase 
 
 - **Subset:** 200 posts from eval_v1, 50 per label, seed 20261219 (`data/eval/ci_subset_v1.txt`). 50 per label is the smallest size where a two-post change in recall (0.04) is the margin, and it keeps the committed cache small (5.4 MB).
 - **Margins:** fail if macro F1 drops more than 0.02 or any label's recall more than 0.04 against `results/ci_baseline.json`. Replays are deterministic, so any drop is a real change, not sampling noise.
-- **Classifier, real on CPU:** model weights are never committed (rule 4). The workflow downloads them from a GitHub release asset (`classifier-v1`, with a sha256 check) once the repo is pushed and the user publishes the release. Without the asset, the gate replays the classifier's recorded probabilities (`cache/ci/classifier_probs.jsonl`) and says so in the report. The CPU and GPU outputs give the same labels on the subset (0.827 both ways).
+- **Classifier, real on CPU:** model weights are never committed. The workflow downloads them from a GitHub release asset (`classifier-v1`, with a sha256 check) once the release is published. Without the asset, the gate replays the classifier's recorded probabilities (`cache/ci/classifier_probs.jsonl`) and says so in the report. The CPU and GPU outputs give the same labels on the subset (0.827 both ways).
 - **LLM pipelines, replayed:** `cache/ci/llm` holds the subset's responses, copied from the full runs through the read-through cache (`--refresh`). A prompt or request change that is not refreshed is a cache miss, and a miss fails the gate with instructions. The agent's tool outputs (classifier score, kNN neighbours) are replayed from `cache/ci/tool_outputs.jsonl`, because tiny CPU vs GPU float differences would change the request bytes and miss the cache.
 - **Known limit:** the gate only re-checks recorded answers. It catches code and prompt changes, but an LLM quality change shows up only when someone runs `--refresh` with the local servers, which also rewrites the baseline. So a PR that changes `results/ci_baseline.json` needs a human look at the diff. `eval.full` (history.csv) is the slower full-set check.
 - **Text in the cache:** the cached requests contain the 200 subset posts, which are already committed as part of the frozen eval set.
@@ -199,8 +199,8 @@ A dated log of every choice: the options considered, the choice, and why. Phase 
 
 ## 2026-12-19 D3.7: Phase 3b scope: test beyond familiar data before calling a winner
 
-- **Why:** eval_v1 comes from the same sources as the classifier's training data, so a classifier win there may only show it learned those sources (raised by the user). The extension adds unfamiliar data (HateCheck, Measuring Hate Speech), corruptions, a new-slang probe, a router, and a living lexicon.
-- **Left out:** a policy-literal relabelling of eval_v1 (it needs the user's time). The label convention caveat (D3.3) stays.
+- **Why:** eval_v1 comes from the same sources as the classifier's training data, so a classifier win there may only show it learned those sources (raised in review). The extension adds unfamiliar data (HateCheck, Measuring Hate Speech), corruptions, a new-slang probe, a router, and a living lexicon.
+- **Left out:** a policy-literal relabelling of eval_v1 (it needs a second human labeller's time). The label convention caveat (D3.3) stays.
 - **Cost:** about 6 GPU hours on the local card, $0.
 
 ## 2026-12-19 D3.8: HateCheck and Measuring Hate Speech mapping

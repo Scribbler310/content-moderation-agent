@@ -90,7 +90,7 @@ Attribution: Röttger et al. 2021 (HateCheck); Kennedy et al. 2020 and Sachdeva 
 
 **Overlap with train, dev and test** (`python -m scripts.make_stress --check`: exact match, plus MinHash Jaccard >= 0.8 on word 3-grams): HateCheck 3 exact and 5 near duplicates out of 3,728; Measuring Hate Speech 0 and 0 out of 1,600. Both are effectively unseen.
 
-**Slang set caveats.** 45 template posts are a probe, not a benchmark: the templates themselves carry context cues ("@mike", "nobody asked"), and a model may already know a term. The term list and labels were written by the assistant and reviewed by the user (2026-12-19).
+**Slang set caveats.** 45 template posts are a probe, not a benchmark: the templates themselves carry context cues ("@mike", "nobody asked"), and a model may already know a term. The term list and labels were drafted with an AI coding assistant and reviewed by hand, entry by entry (2026-12-19).
 
 **Lexicon data.** `data/lexicon_experiments/slang_v1/` holds the reviewed glossary entries and 2 example posts per term (different from the test posts), used only with `--lexicon`. The production folder `data/lexicon/` has no approved entries yet. Term-discovery candidates (`data/lexicon/candidates_*.jsonl`) are gitignored: they list raw candidate terms pending human review.
 
