@@ -2,8 +2,7 @@
 
 **Should a forum's moderation run on an LLM agent or a small fine-tuned classifier?** This project measures it properly, explains why the answer flips on unfamiliar data, and ships the result as a containerised API. Everything runs locally on one consumer AMD GPU with open-weight models, for $0.
 
-[![eval gate](https://github.com/OWNER/content-moderation-agent/actions/workflows/eval-gate.yml/badge.svg)](https://github.com/OWNER/content-moderation-agent/actions/workflows/eval-gate.yml)
-<!-- replace OWNER once the repository has a GitHub remote -->
+[![eval gate](https://github.com/Scribbler310/content-moderation-agent/actions/workflows/eval-gate.yml/badge.svg)](https://github.com/Scribbler310/content-moderation-agent/actions/workflows/eval-gate.yml)
 
 > **Content warning:** this repository contains, and its results quote, short examples of toxic, harassing and abusive text taken from public research datasets. They are there only to evaluate moderation systems.
 
@@ -174,3 +173,7 @@ python -m eval.full     # all of eval_v1, appends results/history.csv
 python -m eval.stress_report && python -m eval.confirm   # Phase 3b tables from the saved runs
 python -m pytest -q      # unit and API tests
 ```
+
+## License
+
+Code: [MIT](LICENSE). The frozen eval set and other data derived from public datasets keep their source licenses (CC0, CC BY, CC BY-SA and others), listed per dataset in [docs/DATA.md](docs/DATA.md). Model weights are not in the repository; the published classifier is fine-tuned from `microsoft/deberta-v3-small` (MIT).
