@@ -1,0 +1,36 @@
+{
+ "moderate": {
+  "n": 282,
+  "neighbour_majority_acc": 0.574
+ },
+ "strong": {
+  "n": 375,
+  "neighbour_majority_acc": 0.763
+ },
+ "weak": {
+  "n": 881,
+  "neighbour_majority_acc": 0.476
+ },
+ "evidence_by_gold_label": {
+  "toxic": {
+   "moderate": 105,
+   "weak": 315,
+   "strong": 80
+  },
+  "harassment": {
+   "weak": 305,
+   "strong": 102,
+   "moderate": 93
+  },
+  "ok": {
+   "weak": 252,
+   "strong": 165,
+   "moderate": 83
+  },
+  "spam": {
+   "strong": 28,
+   "weak": 9,
+   "moderate": 1
+  }
+ }
+}

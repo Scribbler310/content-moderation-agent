@@ -94,8 +94,13 @@ def draft(term: str, contexts: list[str]) -> dict:
              "where it appears, explain what it means in online slang, whether it is an insult, slur, threat, profanity, spam phrase "
              "or benign, and when it is and is not abusive. Say so plainly if you are unsure; never invent a meaning. Answer as JSON."},
             {"role": "user", "content": f"Term: {term}\n\nPosts:\n" + "\n".join(f"- {c[:240]}" for c in contexts)}]
-    resp, _, _ = client.chat(msgs, schema=DRAFT_SCHEMA, max_tokens=300)
-    return json.loads(resp["choices"][0]["message"]["content"])
+    resp, _, _ = client.chat(msgs, schema=DRAFT_SCHEMA, max_tokens=700)
+    choice = resp["choices"][0]
+    try:
+        return json.loads(choice["message"]["content"])
+    except json.JSONDecodeError:
+        # A draft cut off at the output cap is recorded as a failed draft for the reviewer, not a crash.
+        return {"error": "unparseable draft", "finish_reason": choice.get("finish_reason")}
 
 
 def main():

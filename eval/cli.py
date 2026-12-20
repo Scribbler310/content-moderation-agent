@@ -47,7 +47,7 @@ def build(a):
             retr = None
             if a.agent_version == "v2" and not a.no_retrieval:
                 from mod.retrieval import Retriever
-                retr = Retriever()
+                retr = Retriever(mode=a.retrieval)
             return P.Agent(client, P.Classifier(device=a.device) if not a.no_classifier_tool else None, version=a.agent_version, retriever=retr,
                            exclude_tools=tuple(a.exclude_tool or ()))
         raise SystemExit(f"unknown pipeline {kind}")
@@ -100,6 +100,8 @@ def run(a) -> None:
         name += f"@{a.model}"
     if a.lexicon:
         name += "+lexicon"
+    if getattr(a, "retrieval", "v1") == "v2":
+        name += "+ret2"
     print(f"{name} [{pipe.model}] on {a.eval}: {len(rows)} posts, {a.workers} workers", file=sys.stderr)
 
     pipe.predict("warm-up post: hello everyone")   # load weights / KV slots before timing (not cached in results)
@@ -222,6 +224,7 @@ def main(argv=None) -> None:
     r.add_argument("--workers", type=int, default=8)
     r.add_argument("--device", default=None, help="classifier device (cuda/cpu)")
     r.add_argument("--lexicon", help="lexicon folder (approved.jsonl, examples.jsonl) for the agent, e.g. data/lexicon_experiments/slang_v1")
+    r.add_argument("--retrieval", choices=["v1", "v2"], default="v1", help="similar_examples output: v1 (Phase 3) or v2 (corrected, Phase 3b)")
     r.add_argument("--exclude-tool", nargs="*", help="agent ablation: tool names to remove, e.g. match_terms")
     r.add_argument("--no-classifier-tool", action="store_true", help="agent without the classifier_score tool")
     r.add_argument("--replay", action="store_true", help="answer only from the cache; fail on a miss")
