@@ -39,3 +39,8 @@ Agent v2 itself was frozen (commit bed8ffc) before the stress sets were built, s
 - **Decision model d3** on the stress sets, alongside the other pipelines.
 - **Abstention:** agent v2 and the cascade get an "uncertain, send to human review" outcome when calibrated confidence is below a threshold chosen on dev. Reported: coverage, accuracy on decided posts, and confident-wrong rate (wrong with confidence at or above the threshold), kept separate from abstentions.
 - **Evaluation audit:** HateCheck label mapping, replay-cache integrity, and truncation rates in passed against failed decisions.
+
+## Amendment A1 (2026-12-19, before any output of the tool-correction runs, run_stress3.sh or eval.confirm was read)
+
+- **Classifier-hard covariate (descriptive).** For every comparison, also report accuracy on the posts the classifier gets wrong ("classifier-hard") and on the rest. This shows whether a pipeline adds value where the cheap model fails, which is what a cascade or router needs, rather than on posts the classifier already handles. No significance claims.
+- **Excluded-tool check.** For every ablation run, count calls to the excluded tool; any call would void the ablation. (Checked for the two finished ablations: 0 calls.)
