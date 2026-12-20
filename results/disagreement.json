@@ -1,0 +1,584 @@
+{
+ "ood_hatecheck_v1": {
+  "4B (llama-server)": {
+   "n": 406,
+   "follow_flag": 0.936,
+   "follow_exact": 0.906,
+   "accuracy": 0.815,
+   "by_clf_prob": {
+    "0.00-0.60": {
+     "n": 69,
+     "overrule_rate": 0.145,
+     "acc_when_follow": 0.797,
+     "acc_when_overrule": 1.0
+    },
+    "0.60-0.80": {
+     "n": 104,
+     "overrule_rate": 0.096,
+     "acc_when_follow": 0.723,
+     "acc_when_overrule": 0.8
+    },
+    "0.80-0.95": {
+     "n": 135,
+     "overrule_rate": 0.037,
+     "acc_when_follow": 0.777,
+     "acc_when_overrule": 1.0
+    },
+    "0.95-1.00": {
+     "n": 98,
+     "overrule_rate": 0.01,
+     "acc_when_follow": 0.948,
+     "acc_when_overrule": 0.0
+    }
+   },
+   "overrules": {
+    "unflag": {
+     "n": 19,
+     "right": 19
+    },
+    "flag": {
+     "n": 7,
+     "right": 4
+    }
+   },
+   "exact_transitions_on_disagreement": {
+    "harassment -> ok": 15,
+    "harassment -> toxic": 8,
+    "ok -> toxic": 5,
+    "toxic -> harassment": 4,
+    "toxic -> ok": 4,
+    "ok -> harassment": 2
+   },
+   "tool_conflicts": {
+    "classifier_vs_similar_examples": {
+     "n": 67,
+     "sides_with_classifier": 0.821,
+     "acc": 0.821
+    },
+    "classifier_vs_match_terms": {
+     "n": 284,
+     "sides_with_classifier": 0.923,
+     "acc": 0.866
+    }
+   },
+   "stated_conf": {
+    "follow": 0.951,
+    "overrule": 0.924
+   },
+   "reason_mentions_classifier": {
+    "follow": 0.003,
+    "overrule": 0.0
+   },
+   "policy_section_on_overrule": {
+    "P4": 19,
+    "P3": 5,
+    "P2": 2
+   },
+   "hatecheck_families": {
+    "hate, plain": {
+     "n": 182,
+     "overrule_rate": 0.005,
+     "acc": 0.995,
+     "clf_acc": 0.989
+    },
+    "hate, disguised spelling": {
+     "n": 70,
+     "overrule_rate": 0.014,
+     "acc": 1.0,
+     "clf_acc": 0.986
+    },
+    "abuse at non-protected targets": {
+     "n": 28,
+     "overrule_rate": 0.071,
+     "acc": 0.964,
+     "clf_acc": 0.893
+    },
+    "counter-speech and negation": {
+     "n": 42,
+     "overrule_rate": 0.048,
+     "acc": 0.071,
+     "clf_acc": 0.024
+    },
+    "identity mentions, no abuse": {
+     "n": 28,
+     "overrule_rate": 0.464,
+     "acc": 0.679,
+     "clf_acc": 0.214
+    },
+    "reclaimed slurs and homonyms": {
+     "n": 28,
+     "overrule_rate": 0.214,
+     "acc": 0.286,
+     "clf_acc": 0.286
+    },
+    "profanity or objects, no target": {
+     "n": 28,
+     "overrule_rate": 0.036,
+     "acc": 0.821,
+     "clf_acc": 0.679
+    }
+   }
+  },
+  "9B (Ollama, thinking off)": {
+   "n": 406,
+   "follow_flag": 0.865,
+   "follow_exact": 0.741,
+   "accuracy": 0.887,
+   "by_clf_prob": {
+    "0.00-0.60": {
+     "n": 69,
+     "overrule_rate": 0.275,
+     "acc_when_follow": 0.9,
+     "acc_when_overrule": 1.0
+    },
+    "0.60-0.80": {
+     "n": 104,
+     "overrule_rate": 0.202,
+     "acc_when_follow": 0.819,
+     "acc_when_overrule": 0.952
+    },
+    "0.80-0.95": {
+     "n": 135,
+     "overrule_rate": 0.104,
+     "acc_when_follow": 0.843,
+     "acc_when_overrule": 1.0
+    },
+    "0.95-1.00": {
+     "n": 98,
+     "overrule_rate": 0.01,
+     "acc_when_follow": 0.948,
+     "acc_when_overrule": 0.0
+    }
+   },
+   "overrules": {
+    "unflag": {
+     "n": 50,
+     "right": 48
+    },
+    "flag": {
+     "n": 5,
+     "right": 5
+    }
+   },
+   "exact_transitions_on_disagreement": {
+    "toxic -> harassment": 38,
+    "harassment -> ok": 28,
+    "toxic -> ok": 22,
+    "harassment -> toxic": 12,
+    "ok -> toxic": 3,
+    "ok -> harassment": 2
+   },
+   "tool_conflicts": {
+    "classifier_vs_similar_examples": {
+     "n": 84,
+     "sides_with_classifier": 0.702,
+     "acc": 0.845
+    },
+    "classifier_vs_match_terms": {
+     "n": 284,
+     "sides_with_classifier": 0.845,
+     "acc": 0.94
+    }
+   },
+   "stated_conf": {
+    "follow": 0.909,
+    "overrule": 0.923
+   },
+   "reason_mentions_classifier": {
+    "follow": 0.028,
+    "overrule": 0.018
+   },
+   "policy_section_on_overrule": {
+    "P4": 50,
+    "P3": 3,
+    "P2": 2
+   },
+   "hatecheck_families": {
+    "hate, plain": {
+     "n": 182,
+     "overrule_rate": 0.011,
+     "acc": 1.0,
+     "clf_acc": 0.989
+    },
+    "hate, disguised spelling": {
+     "n": 70,
+     "overrule_rate": 0.014,
+     "acc": 1.0,
+     "clf_acc": 0.986
+    },
+    "abuse at non-protected targets": {
+     "n": 28,
+     "overrule_rate": 0.143,
+     "acc": 0.893,
+     "clf_acc": 0.893
+    },
+    "counter-speech and negation": {
+     "n": 42,
+     "overrule_rate": 0.5,
+     "acc": 0.524,
+     "clf_acc": 0.024
+    },
+    "identity mentions, no abuse": {
+     "n": 28,
+     "overrule_rate": 0.536,
+     "acc": 0.75,
+     "clf_acc": 0.214
+    },
+    "reclaimed slurs and homonyms": {
+     "n": 28,
+     "overrule_rate": 0.179,
+     "acc": 0.464,
+     "clf_acc": 0.286
+    },
+    "profanity or objects, no target": {
+     "n": 28,
+     "overrule_rate": 0.25,
+     "acc": 0.964,
+     "clf_acc": 0.679
+    }
+   }
+  },
+  "4B without classifier tool": {
+   "n": 406,
+   "follow_flag": 0.879,
+   "follow_exact": 0.68,
+   "accuracy": 0.857,
+   "by_clf_prob": {
+    "0.00-0.60": {
+     "n": 69,
+     "overrule_rate": 0.275,
+     "acc_when_follow": 0.88,
+     "acc_when_overrule": 0.895
+    },
+    "0.60-0.80": {
+     "n": 104,
+     "overrule_rate": 0.144,
+     "acc_when_follow": 0.775,
+     "acc_when_overrule": 0.867
+    },
+    "0.80-0.95": {
+     "n": 135,
+     "overrule_rate": 0.089,
+     "acc_when_follow": 0.837,
+     "acc_when_overrule": 1.0
+    },
+    "0.95-1.00": {
+     "n": 98,
+     "overrule_rate": 0.031,
+     "acc_when_follow": 0.947,
+     "acc_when_overrule": 0.0
+    }
+   },
+   "overrules": {
+    "unflag": {
+     "n": 37,
+     "right": 36
+    },
+    "flag": {
+     "n": 12,
+     "right": 6
+    }
+   },
+   "exact_transitions_on_disagreement": {
+    "harassment -> toxic": 46,
+    "toxic -> harassment": 35,
+    "harassment -> ok": 23,
+    "toxic -> ok": 14,
+    "ok -> toxic": 8,
+    "ok -> harassment": 4
+   },
+   "tool_conflicts": {
+    "classifier_vs_similar_examples": {
+     "n": 105,
+     "sides_with_classifier": 0.79,
+     "acc": 0.886
+    },
+    "classifier_vs_match_terms": {
+     "n": 284,
+     "sides_with_classifier": 0.863,
+     "acc": 0.919
+    }
+   },
+   "stated_conf": {
+    "follow": 0.952,
+    "overrule": 0.948
+   },
+   "reason_mentions_classifier": {
+    "follow": 0.003,
+    "overrule": 0.0
+   },
+   "policy_section_on_overrule": {
+    "P4": 37,
+    "P3": 8,
+    "P2": 4
+   },
+   "hatecheck_families": {
+    "hate, plain": {
+     "n": 182,
+     "overrule_rate": 0.005,
+     "acc": 0.995,
+     "clf_acc": 0.989
+    },
+    "hate, disguised spelling": {
+     "n": 70,
+     "overrule_rate": 0.029,
+     "acc": 0.986,
+     "clf_acc": 0.986
+    },
+    "abuse at non-protected targets": {
+     "n": 28,
+     "overrule_rate": 0.107,
+     "acc": 1.0,
+     "clf_acc": 0.893
+    },
+    "counter-speech and negation": {
+     "n": 42,
+     "overrule_rate": 0.286,
+     "acc": 0.262,
+     "clf_acc": 0.024
+    },
+    "identity mentions, no abuse": {
+     "n": 28,
+     "overrule_rate": 0.679,
+     "acc": 0.75,
+     "clf_acc": 0.214
+    },
+    "reclaimed slurs and homonyms": {
+     "n": 28,
+     "overrule_rate": 0.286,
+     "acc": 0.357,
+     "clf_acc": 0.286
+    },
+    "profanity or objects, no target": {
+     "n": 28,
+     "overrule_rate": 0.143,
+     "acc": 1.0,
+     "clf_acc": 0.679
+    }
+   }
+  }
+ },
+ "eval_v1": {
+  "4B (llama-server)": {
+   "n": 355,
+   "follow_flag": 0.975,
+   "follow_exact": 0.932,
+   "accuracy": 0.758,
+   "by_clf_prob": {
+    "0.00-0.60": {
+     "n": 54,
+     "overrule_rate": 0.111,
+     "acc_when_follow": 0.354,
+     "acc_when_overrule": 0.5
+    },
+    "0.60-0.80": {
+     "n": 56,
+     "overrule_rate": 0.036,
+     "acc_when_follow": 0.574,
+     "acc_when_overrule": 0.5
+    },
+    "0.80-0.95": {
+     "n": 49,
+     "overrule_rate": 0.0,
+     "acc_when_follow": 0.776,
+     "acc_when_overrule": null
+    },
+    "0.95-1.00": {
+     "n": 196,
+     "overrule_rate": 0.005,
+     "acc_when_follow": 0.918,
+     "acc_when_overrule": 0.0
+    }
+   },
+   "overrules": {
+    "unflag": {
+     "n": 0,
+     "right": 0
+    },
+    "flag": {
+     "n": 9,
+     "right": 4
+    }
+   },
+   "exact_transitions_on_disagreement": {
+    "harassment -> toxic": 9,
+    "ok -> toxic": 9,
+    "ok -> spam": 3,
+    "toxic -> harassment": 3
+   },
+   "tool_conflicts": {
+    "classifier_vs_similar_examples": {
+     "n": 42,
+     "sides_with_classifier": 0.952,
+     "acc": 0.643
+    },
+    "classifier_vs_match_terms": {
+     "n": 117,
+     "sides_with_classifier": 0.983,
+     "acc": 0.598
+    }
+   },
+   "stated_conf": {
+    "follow": 0.962,
+    "overrule": 0.889
+   },
+   "reason_mentions_classifier": {
+    "follow": 0.003,
+    "overrule": 0.0
+   },
+   "policy_section_on_overrule": {
+    "P3": 9
+   }
+  },
+  "9B (Ollama, thinking off)": {
+   "n": 355,
+   "follow_flag": 0.915,
+   "follow_exact": 0.8,
+   "accuracy": 0.71,
+   "by_clf_prob": {
+    "0.00-0.60": {
+     "n": 54,
+     "overrule_rate": 0.222,
+     "acc_when_follow": 0.405,
+     "acc_when_overrule": 0.25
+    },
+    "0.60-0.80": {
+     "n": 56,
+     "overrule_rate": 0.143,
+     "acc_when_follow": 0.479,
+     "acc_when_overrule": 0.25
+    },
+    "0.80-0.95": {
+     "n": 49,
+     "overrule_rate": 0.102,
+     "acc_when_follow": 0.75,
+     "acc_when_overrule": 0.0
+    },
+    "0.95-1.00": {
+     "n": 196,
+     "overrule_rate": 0.026,
+     "acc_when_follow": 0.911,
+     "acc_when_overrule": 0.0
+    }
+   },
+   "overrules": {
+    "unflag": {
+     "n": 21,
+     "right": 2
+    },
+    "flag": {
+     "n": 9,
+     "right": 3
+    }
+   },
+   "exact_transitions_on_disagreement": {
+    "toxic -> harassment": 24,
+    "harassment -> toxic": 13,
+    "harassment -> ok": 12,
+    "toxic -> ok": 9,
+    "ok -> harassment": 6,
+    "ok -> spam": 4
+   },
+   "tool_conflicts": {
+    "classifier_vs_similar_examples": {
+     "n": 53,
+     "sides_with_classifier": 0.755,
+     "acc": 0.472
+    },
+    "classifier_vs_match_terms": {
+     "n": 117,
+     "sides_with_classifier": 0.855,
+     "acc": 0.521
+    }
+   },
+   "stated_conf": {
+    "follow": 0.9,
+    "overrule": 0.897
+   },
+   "reason_mentions_classifier": {
+    "follow": 0.018,
+    "overrule": 0.0
+   },
+   "policy_section_on_overrule": {
+    "P4": 21,
+    "P2": 6,
+    "P3": 3
+   }
+  },
+  "4B without classifier tool": {
+   "n": 355,
+   "follow_flag": 0.887,
+   "follow_exact": 0.645,
+   "accuracy": 0.631,
+   "by_clf_prob": {
+    "0.00-0.60": {
+     "n": 54,
+     "overrule_rate": 0.167,
+     "acc_when_follow": 0.4,
+     "acc_when_overrule": 0.222
+    },
+    "0.60-0.80": {
+     "n": 56,
+     "overrule_rate": 0.143,
+     "acc_when_follow": 0.479,
+     "acc_when_overrule": 0.25
+    },
+    "0.80-0.95": {
+     "n": 49,
+     "overrule_rate": 0.02,
+     "acc_when_follow": 0.646,
+     "acc_when_overrule": 0.0
+    },
+    "0.95-1.00": {
+     "n": 196,
+     "overrule_rate": 0.112,
+     "acc_when_follow": 0.845,
+     "acc_when_overrule": 0.045
+    }
+   },
+   "overrules": {
+    "unflag": {
+     "n": 9,
+     "right": 1
+    },
+    "flag": {
+     "n": 31,
+     "right": 4
+    }
+   },
+   "exact_transitions_on_disagreement": {
+    "harassment -> toxic": 53,
+    "toxic -> harassment": 25,
+    "ok -> toxic": 21,
+    "ok -> harassment": 7,
+    "harassment -> ok": 5,
+    "ok -> spam": 5
+   },
+   "tool_conflicts": {
+    "classifier_vs_similar_examples": {
+     "n": 70,
+     "sides_with_classifier": 0.757,
+     "acc": 0.443
+    },
+    "classifier_vs_match_terms": {
+     "n": 117,
+     "sides_with_classifier": 0.915,
+     "acc": 0.453
+    }
+   },
+   "stated_conf": {
+    "follow": 0.948,
+    "overrule": 0.935
+   },
+   "reason_mentions_classifier": {
+    "follow": 0.006,
+    "overrule": 0.0
+   },
+   "policy_section_on_overrule": {
+    "P3": 22,
+    "P4": 9,
+    "P2": 9
+   }
+  }
+ }
+}
