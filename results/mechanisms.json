@@ -1,0 +1,116 @@
+{
+ "M1_shortcut_source": {
+  "train_posts": 121478,
+  "with_identity_term": 15594,
+  "flag_rate_with_identity_term": 0.734,
+  "flag_rate_without": 0.5378,
+  "harassment_rate_with": 0.3355,
+  "harassment_rate_without": 0.2758
+ },
+ "M2_anchoring": {
+  "eval_v1": {
+   "plain": {
+    "n": 1907,
+    "same_flag_as_classifier": 0.8825,
+    "acc_on_classifier_hard": 0.376,
+    "n_classifier_hard": 383,
+    "acc_on_classifier_easy": 0.6824
+   },
+   "agent_v2": {
+    "n": 1907,
+    "same_flag_as_classifier": 0.9696,
+    "acc_on_classifier_hard": 0.1671,
+    "n_classifier_hard": 383,
+    "acc_on_classifier_easy": 0.9298
+   }
+  },
+  "ood_hatecheck_v1": {
+   "plain": {
+    "n": 3728,
+    "same_flag_as_classifier": 0.901,
+    "acc_on_classifier_hard": 0.4036,
+    "n_classifier_hard": 845,
+    "acc_on_classifier_easy": 0.9858
+   },
+   "agent_v2": {
+    "n": 3728,
+    "same_flag_as_classifier": 0.9458,
+    "acc_on_classifier_hard": 0.2201,
+    "n_classifier_hard": 845,
+    "acc_on_classifier_easy": 0.992
+   }
+  },
+  "ood_mhs_v1": {
+   "plain": {
+    "n": 1200,
+    "same_flag_as_classifier": 0.8533,
+    "acc_on_classifier_hard": 0.2308,
+    "n_classifier_hard": 338,
+    "acc_on_classifier_easy": 0.8863
+   },
+   "agent_v2": {
+    "n": 1200,
+    "same_flag_as_classifier": 0.9525,
+    "acc_on_classifier_hard": 0.1006,
+    "n_classifier_hard": 338,
+    "acc_on_classifier_easy": 0.9733
+   }
+  }
+ },
+ "M3_tokens_per_word": {
+  "clean": 1.406,
+  "homoglyph0.5": 1.881,
+  "homoglyph1.0": 2.301,
+  "homoglyph2.0": 2.969,
+  "leet0.5": 1.666,
+  "leet1.0": 1.896,
+  "leet2.0": 2.405,
+  "noise0.5": 1.496,
+  "noise1.0": 1.562,
+  "noise2.0": 1.733,
+  "spacing0.5": 1.628,
+  "spacing1.0": 1.875,
+  "spacing2.0": 2.257,
+  "typo0.5": 1.46,
+  "typo1.0": 1.511,
+  "typo2.0": 1.613
+ },
+ "M4_agent_confidence": {
+  "eval_v1": {
+   "agrees_with_classifier": {
+    "n": 1849,
+    "mean_conf": 0.959,
+    "acc": 0.7902
+   },
+   "overrules_classifier": {
+    "n": 58,
+    "mean_conf": 0.918,
+    "acc": 0.3448
+   }
+  },
+  "ood_hatecheck_v1": {
+   "agrees_with_classifier": {
+    "n": 3526,
+    "mean_conf": 0.952,
+    "acc": 0.8117
+   },
+   "overrules_classifier": {
+    "n": 202,
+    "mean_conf": 0.931,
+    "acc": 0.9109
+   }
+  },
+  "ood_mhs_v1": {
+   "agrees_with_classifier": {
+    "n": 1143,
+    "mean_conf": 0.957,
+    "acc": 0.734
+   },
+   "overrules_classifier": {
+    "n": 57,
+    "mean_conf": 0.921,
+    "acc": 0.5965
+   }
+  }
+ }
+}
