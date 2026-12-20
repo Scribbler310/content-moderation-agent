@@ -247,3 +247,30 @@ A dated log of every choice: the options considered, the choice, and why. Phase 
 - **LLM drafts agree with the reviewed glossary** on abusive versus benign for 7 of 12 terms and on category for 5 of 12: drafts are proposals; a person approves every entry. An LLM judge is not used to approve entries (in prior work an LLM judge accepted many deliberately wrong outputs at high confidence).
 - **Next, not built:** detect use versus mention ("the word X", quotes, questions about a term) inside match_terms, so a mention is reported as a mention rather than a match.
 - **Not adopted:** best-of-N voting (in prior work it gave the same pass rate at N times the cost).
+
+## 2026-12-20 D4.1: What the API serves by default
+
+- **Default path: the classifier alone**, with `needs_review` set when its confidence is below 0.72 (the dev-chosen abstention threshold, D3.11). Phase 3b showed the classifier is as accurate as the agent on familiar data and the agent mostly defers to it on unfamiliar data (D3.13), at about 1,000 times less latency. A review queue for uncertain posts is the safer use of the remaining error than an LLM vote.
+- **Optional escalation** (`MOD_ESCALATE=agent`): posts below `MOD_ESCALATE_THRESHOLD` go to agent v2. The served agent has no `similar_examples` tool, because the kNN index stores raw training text and is not shipped (D4.3); H-T1 found no evidence the tool helps (-0.020, not significant). The agent's threshold for `needs_review` is 0.96 (D3.11).
+- **The LLM is a dependency that can fail.** Timeouts, connection errors and invalid output return the classifier's answer with `degraded: true` and increment `moderation_llm_fallbacks_total`. A retried answer that ends valid is used (its retry note is kept for logs, not treated as failure).
+- **No response cache in the service.** The research cache keys on prompt text; in a service it would keep post text on disk. `NullCache` is used.
+
+## 2026-12-20 D4.2: Privacy in logs and errors
+
+- Logs are one JSON line per request with request id, post count, total characters, label counts, review and escalation counts and latency. No text, no post ids from callers (they can contain user data).
+- Validation errors (422) return field locations and messages, never the submitted input; tests assert this for oversize text, oversize batches, both or neither of `text` and `posts`.
+- Request ids from callers are accepted only if they match `[A-Za-z0-9._-]{1,64}`, otherwise replaced, so a header cannot inject into log lines.
+- `uvicorn --no-access-log`: the access log adds nothing the JSON line lacks.
+
+## 2026-12-20 D4.3: Container contents and hardening
+
+- **Base image:** `python:3.12.16-slim-trixie` pinned by digest `sha256:d348349087e7...` (Docker Hub, checked 2026-12-20). Python 3.12 matches CI. Two stages: dependencies are installed into a venv in the first and copied, so the final image has no pip cache.
+- **CPU only.** Docker Desktop on Windows cannot pass the AMD GPU to a Linux container, and the classifier needs about 5 ms per post batched on CPU, so a GPU buys nothing here. The LLM stays on the host (llama-server on ROCm) and the container reaches it at `host.docker.internal`.
+- **Allowlist `.dockerignore`:** only the API code, policy, prompts and the classifier folder. The kNN index (579 MB) and its metadata, which contain raw training posts, are excluded, as are datasets, caches and results.
+- **Hardening:** runs as uid 10001; code is root-owned and the root file system is read-only; `/tmp` is tmpfs; all capabilities dropped; `no-new-privileges`; port bound to 127.0.0.1; memory limit 3 GB (measured 480 MB).
+- **Image size 2.88 GB**, mostly CPU PyTorch. ONNX Runtime would shrink it, but it is a second inference path to keep identical to the evaluated one; not worth it for this project.
+- **The lexicon is mounted read-only** from `data/lexicon`, so approved terms update without a rebuild (D3.14). With no approved entries, behavior is unchanged.
+
+## 2026-12-20 D4.4: Metrics
+
+Prometheus counters for requests (by endpoint and status), posts (by label and path), needs_review, escalations and LLM fallbacks; histograms for request latency and batch size; a ready gauge. The ratio of needs_review to posts is the operational signal that the input has drifted away from the training data (calibration does not transfer, D3.11), and the fallback counter says whether the LLM is healthy.

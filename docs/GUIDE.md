@@ -905,6 +905,45 @@ bash scripts/run_stress5.sh > results/raw/stress_runs5.log 2>&1   # exploratory:
 
 **Phase 3b stop.** Waiting for the user's "continue".
 
+## Phase 4: API, container, write-up
+
+Goal: serve the moderation decision behind a small HTTP API that a platform could call, packaged as a container, without logging post text.
+
+### 4.1 FastAPI service
+
+**Installed** into `.venv-train` (PyPI checked 2026-12-20): `fastapi==0.168.3 uvicorn==0.58.0 prometheus-client==0.27.0` (starlette 1.11.2 came with fastapi).
+
+```bash
+$P -m pip install fastapi==0.168.3 uvicorn==0.58.0 prometheus-client==0.27.0
+PYTHONUTF8=1 $P -m pytest -q tests/test_api.py      # 14 tests: ids, batch order, 422 without echo, escalation, fallback, logs
+PYTHONUTF8=1 $P -m uvicorn api.app:app --port 8000   # local run without Docker
+```
+
+**Endpoints:** `POST /moderate` takes `{"text": "..."}` or `{"posts": [{"id": "...", "text": "..."}, ...]}` (up to 64 posts of up to 5,000 characters); each result has label, confidence, needs_review, the three head scores, path (`classifier` or `classifier->agent`), reason and policy section when the agent answered, and `degraded`. `GET /healthz` returns 503 until the model is loaded. `GET /metrics` is Prometheus text. Settings are environment variables (`api/app.py` header). Why the classifier is the default and the LLM optional: DECISIONS D4.1.
+
+**Batching:** `Classifier.predict_batch` (32 per forward pass) matches `predict` on 64 of 64 labels with a maximum confidence difference of 1e-7.
+
+### 4.2 Container
+
+**Pulled:** `python:3.12.16-slim-trixie` (Docker Hub tag page checked 2026-12-20), digest `sha256:d348349087e79cfc52b4a3eda389c62ff9cee8f71f01cafb9e0f4e3e7eb70c14`, 177 MB.
+
+```bash
+docker pull python:3.12.16-slim-trixie
+docker image inspect python:3.12.16-slim-trixie --format '{{index .RepoDigests 0}}'
+docker build -t content-moderation-api:1.0.0 .           # 2.88 GB, mostly CPU torch
+docker compose up -d                                     # healthy in about 9 s
+curl -s http://127.0.0.1:8000/moderate -H 'Content-Type: application/json' -d '{"text":"see you at the meetup"}'
+docker compose exec -T api id                            # uid=10001(app)
+MOD_ESCALATE=agent docker compose up -d                  # escalate uncertain posts to llama-server on the host (port 8081)
+docker compose down
+```
+
+**Measured (CPU, 4 threads):** 27 ms median for one post; 72 ms for 16 posts; 326 ms for 64 posts (about 5 ms per post); 480 MB memory. With no LLM server running and escalation on, the post gets the classifier answer with `degraded: true` and `moderation_llm_fallbacks_total` goes up. Hardening and contents: DECISIONS D4.3.
+
+### 4.3 CI
+
+`requirements-ci.txt` adds the API packages, so the API tests run in the existing gate. A second job builds the image and smoke-tests it (health, a two-post batch, no post text in logs) when the `classifier-v1` release asset exists; otherwise it writes a skip note to the job summary. It uses the `docker` CLI on the runner, so no extra actions to pin.
+
 ## Troubleshooting
 
 | # | Symptom | Cause | Fix | Step |
@@ -931,3 +970,7 @@ bash scripts/run_stress5.sh > results/raw/stress_runs5.log 2>&1   # exploratory:
 | T20 | `JSONDecodeError: Unterminated string` in `discover_terms --draft` | a draft was cut off at `max_tokens=300` | cap 700; an unparseable draft is recorded as a failed draft for the reviewer, not a crash | 3b.2 |
 | T21 | qwen3.5:9b agent: invalid 3 of 3, about 1,200 output tokens per post | thinking on by default; reasoning used the 300-token round budget | `LLM_REASONING_EFFORT=none` (sent only when set, so older cache keys are unchanged) | 3b.7 |
 | T22 | Result file for `qwen3.5:9b` missing; an empty file named `...@qwen3.5` appears | `:` in a Windows file name creates an NTFS alternate data stream | run ids replace `:` with `-` (`eval/cli.py`, `eval/runs.py`); the pipeline name in the JSON keeps the tag | 3b.7 |
+| T23 | API test: an agent answer that succeeded on retry was reported `degraded` and replaced by the classifier | `Agent.predict` keeps the first attempt's error text after a successful retry; the service checked `a.error` | judge the outcome (`invalid` or an unknown label), not the error note; test `test_agent_answer_after_a_retry_is_used` | 4.1 |
+| T24 | `grep '^mod_'` on `/metrics` shows nothing | metric names start with `moderation_` | `grep '^moderation_'` | 4.2 |
+| T25 | CI draft check `docker logs api \| grep -qv TEXT` would pass even if text leaked | `-v` succeeds when any line lacks the text | `if docker logs api 2>&1 \| grep -q TEXT; then exit 1; fi` | 4.3 |
+| T26 | Docker build context would include 10+ GB (data, checkpoints, kNN index with raw text) | default context is the whole folder | allowlist `.dockerignore` (`*` then `!` only the needed paths) | 4.2 |
