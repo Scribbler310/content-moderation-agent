@@ -95,6 +95,8 @@ def extract(name: str):
 
 
 def probe(X, y, groups):
+    import warnings
+    warnings.filterwarnings("ignore", message=".C. was deprecated", category=FutureWarning)   # sklearn 1.10 renames C to alpha=1/C; same model, kept as preregistered
     from sklearn.linear_model import LogisticRegression
     from sklearn.metrics import balanced_accuracy_score
     from sklearn.model_selection import GroupKFold

@@ -1,0 +1,107 @@
+{
+ "tfidf": {
+  "dim": 512,
+  "T1 abusive or not": {
+   "balanced_acc": 0.5662,
+   "C": 1.0,
+   "n": 3563,
+   "positives": 2690
+  },
+  "T2 counter-speech vs plain hate": {
+   "balanced_acc": 0.5022,
+   "C": 1.0,
+   "n": 2250,
+   "positives": 447
+  },
+  "T3 identity mention vs plain hate": {
+   "balanced_acc": 0.5,
+   "C": 0.01,
+   "n": 2118,
+   "positives": 315
+  }
+ },
+ "deberta": {
+  "dim": 768,
+  "T1 abusive or not": {
+   "balanced_acc": 0.8534,
+   "C": 1.0,
+   "n": 3563,
+   "positives": 2690
+  },
+  "T2 counter-speech vs plain hate": {
+   "balanced_acc": 0.8374,
+   "C": 1.0,
+   "n": 2250,
+   "positives": 447
+  },
+  "T3 identity mention vs plain hate": {
+   "balanced_acc": 0.9464,
+   "C": 1.0,
+   "n": 2118,
+   "positives": 315
+  }
+ },
+ "qwen3-embedding": {
+  "dim": 1024,
+  "T1 abusive or not": {
+   "balanced_acc": 0.8689,
+   "C": 1.0,
+   "n": 3563,
+   "positives": 2690
+  },
+  "T2 counter-speech vs plain hate": {
+   "balanced_acc": 0.81,
+   "C": 0.1,
+   "n": 2250,
+   "positives": 447
+  },
+  "T3 identity mention vs plain hate": {
+   "balanced_acc": 0.9785,
+   "C": 1.0,
+   "n": 2118,
+   "positives": 315
+  }
+ },
+ "qwen3-4b": {
+  "dim": 2560,
+  "T1 abusive or not": {
+   "balanced_acc": 0.9309,
+   "C": 1.0,
+   "n": 3563,
+   "positives": 2690
+  },
+  "T2 counter-speech vs plain hate": {
+   "balanced_acc": 0.9232,
+   "C": 1.0,
+   "n": 2250,
+   "positives": 447
+  },
+  "T3 identity mention vs plain hate": {
+   "balanced_acc": 0.9176,
+   "C": 1.0,
+   "n": 2118,
+   "positives": 315
+  }
+ },
+ "qwen3.5-9b": {
+  "dim": 4096,
+  "T1 abusive or not": {
+   "balanced_acc": 0.9338,
+   "C": 1.0,
+   "n": 3563,
+   "positives": 2690
+  },
+  "T2 counter-speech vs plain hate": {
+   "balanced_acc": 0.9184,
+   "C": 1.0,
+   "n": 2250,
+   "positives": 447
+  },
+  "T3 identity mention vs plain hate": {
+   "balanced_acc": 0.9314,
+   "C": 1.0,
+   "n": 2118,
+   "positives": 315
+  }
+ }
+}
