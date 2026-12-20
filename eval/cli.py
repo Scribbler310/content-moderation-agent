@@ -49,7 +49,7 @@ def build(a):
                 from mod.retrieval import Retriever
                 retr = Retriever(mode=a.retrieval)
             return P.Agent(client, P.Classifier(device=a.device) if not a.no_classifier_tool else None, version=a.agent_version, retriever=retr,
-                           exclude_tools=tuple(a.exclude_tool or ()))
+                           exclude_tools=tuple(a.exclude_tool or ()), max_round_tokens=a.round_tokens, final_tokens=a.final_tokens)
         raise SystemExit(f"unknown pipeline {kind}")
 
     if a.pipeline == "classifier":
@@ -102,6 +102,8 @@ def run(a) -> None:
         name += "+lexicon"
     if getattr(a, "retrieval", "v1") == "v2":
         name += "+ret2"
+    if getattr(a, "tag", None):
+        name += f"+{a.tag}"
     print(f"{name} [{pipe.model}] on {a.eval}: {len(rows)} posts, {a.workers} workers", file=sys.stderr)
 
     pipe.predict("warm-up post: hello everyone")   # load weights / KV slots before timing (not cached in results)
@@ -231,6 +233,9 @@ def build_parser() -> argparse.ArgumentParser:
     r.add_argument("--device", default=None, help="classifier device (cuda/cpu)")
     r.add_argument("--lexicon", help="lexicon folder (approved.jsonl, examples.jsonl) for the agent, e.g. data/lexicon_experiments/slang_v1")
     r.add_argument("--retrieval", choices=["v1", "v2"], default="v1", help="similar_examples output: v1 (Phase 3) or v2 (corrected, Phase 3b)")
+    r.add_argument("--round-tokens", type=int, default=300, help="agent: max tokens per tool round (raise for thinking models)")
+    r.add_argument("--final-tokens", type=int, default=400, help="agent: max tokens for the final verdict")
+    r.add_argument("--tag", default=None, help="suffix for the run name, e.g. think")
     r.add_argument("--exclude-tool", nargs="*", help="agent ablation: tool names to remove, e.g. match_terms")
     r.add_argument("--no-classifier-tool", action="store_true", help="agent without the classifier_score tool")
     r.add_argument("--replay", action="store_true", help="answer only from the cache; fail on a miss")

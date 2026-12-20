@@ -81,7 +81,7 @@ class _LLMBase:
         """Grammar-constrained verdict call; one retry on an invalid result, then a counted fallback."""
         for attempt in range(2):
             try:
-                resp, hit, ms = self.client.chat(messages, schema=verdict_json_schema())
+                resp, hit, ms = self.client.chat(messages, schema=verdict_json_schema(), max_tokens=getattr(self, "final_tokens", 400))
             except CacheMiss:
                 raise
             except Exception as e:  # network or server error
@@ -127,7 +127,7 @@ class Agent(_LLMBase):
     prompt_version = prompts.AGENT_VERSION
 
     def __init__(self, client: Client, classifier: Classifier | None = None, version: str = "v1", retriever=None, max_round_tokens: int = 300,
-                 exclude_tools: tuple[str, ...] = ()):
+                 exclude_tools: tuple[str, ...] = (), final_tokens: int = 400):
         super().__init__(client)
         self.classifier, self.retriever, self.version = classifier, retriever, version
         self.tools = [t for t in TOOL_SPECS if classifier is not None or t["function"]["name"] != "classifier_score"]
@@ -142,7 +142,7 @@ class Agent(_LLMBase):
         if exclude_tools:      # ablation (Phase 3 extension): e.g. without the hand-written term list
             self.tools = [t for t in self.tools if t["function"]["name"] not in exclude_tools]
             self.name += "-no_" + "-".join(sorted(exclude_tools))
-        self.max_round_tokens = max_round_tokens
+        self.max_round_tokens, self.final_tokens = max_round_tokens, final_tokens
         self.prompt_hash = prompts.version_hash(self.system, json.dumps(self.tools, sort_keys=True), json.dumps(verdict_json_schema(), sort_keys=True))
 
     def _run_tool(self, name: str, text: str) -> dict:

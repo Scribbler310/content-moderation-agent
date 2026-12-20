@@ -6,7 +6,8 @@ param(
     [ValidateSet('qwen3-4b', 'qwen3.5-9b')][string]$Model = 'qwen3-4b',
     [int]$Port = 8081,          # the serving project uses 8080
     [int]$Slots = 8,            # parallel requests
-    [int]$Ctx = 32768           # total KV cache tokens, shared by the slots (4,096 each with 8 slots)
+    [int]$Ctx = 32768,          # total KV cache tokens, shared by the slots (4,096 each with 8 slots)
+    [ValidateSet('auto', 'on', 'off')][string]$Reasoning = 'auto'   # thinking models (qwen3.5): 'off' disables thinking (llama-server --reasoning, checked in --help of b13468 on 2026-12-19)
 )
 $ErrorActionPreference = 'Stop'
 $repo = Split-Path $PSScriptRoot -Parent
@@ -29,7 +30,7 @@ New-Item -ItemType Directory -Force (Join-Path $repo 'results\raw') | Out-Null
 $log = Join-Path $repo "results\raw\llama-server-$Model.log"
 $args = @('-m', $gguf, '-dev', 'ROCm0', '-ngl', '99', '-fa', 'on', '-c', "$Ctx", '-np', "$Slots",
           '--jinja',                    # use the model's chat template, needed for tool calls
-          '--metrics', '--host', '127.0.0.1', '--port', "$Port", '--alias', $Model)
+          '--reasoning', $Reasoning, '--metrics', '--host', '127.0.0.1', '--port', "$Port", '--alias', $Model)
 $p = Start-Process -FilePath $exe -ArgumentList $args -PassThru -WindowStyle Hidden -RedirectStandardError $log -RedirectStandardOutput "$log.out"
 $p.Id | Out-File -Encoding ascii (Join-Path $repo 'results\raw\llama-server.pid')
 for ($i = 0; $i -lt 120; $i++) {
