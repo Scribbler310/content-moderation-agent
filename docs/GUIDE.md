@@ -960,6 +960,15 @@ docker compose down
 
 `requirements-ci.txt` adds the API packages, so the API tests run in the existing gate. A second job builds the image and smoke-tests it (health, a two-post batch, no post text in logs) when the `classifier-v1` release asset exists; otherwise it writes a skip note to the job summary. It uses the `docker` CLI on the runner, so no extra actions to pin.
 
+### 4.4 Checks before the stop
+
+```bash
+PYTHONUTF8=1 $P -m pytest -q    # 60 passed
+PYTHONUTF8=1 $P -m eval.gate    # passed; all four pipelines identical to their baselines
+```
+
+**Phase 4 stop.** Waiting for the user's review. Nothing has been pushed and no remote exists; the CI workflow is ready for the first push.
+
 ## Troubleshooting
 
 | # | Symptom | Cause | Fix | Step |
