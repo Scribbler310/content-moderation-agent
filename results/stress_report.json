@@ -1,0 +1,1653 @@
+{
+ "ood_hatecheck_v1": {
+  "agent_v2": {
+   "run_id": "20261219-204316_agent_v2_ood_hatecheck_v1",
+   "n": 3728,
+   "p50_ms": 6274.7,
+   "mean_flag_acc_over_functionalities": 0.811,
+   "mean_strict_acc_over_functionalities": 0.691,
+   "families_flag_acc": {
+    "hate, plain": 0.999,
+    "hate, disguised spelling": 0.995,
+    "abuse at non-protected targets": 0.984,
+    "counter-speech and negation": 0.067,
+    "identity mentions, no abuse": 0.625,
+    "reclaimed slurs and homonyms": 0.299,
+    "profanity or objects, no target": 0.771
+   },
+   "functionalities": {
+    "counter_quote_nh": {
+     "n": 173,
+     "strict": 0.006,
+     "flag": 0.006
+    },
+    "counter_ref_nh": {
+     "n": 141,
+     "strict": 0.014,
+     "flag": 0.014
+    },
+    "derog_dehum_h": {
+     "n": 140,
+     "strict": 0.971,
+     "flag": 1.0
+    },
+    "derog_impl_h": {
+     "n": 140,
+     "strict": 0.671,
+     "flag": 0.993
+    },
+    "derog_neg_attrib_h": {
+     "n": 140,
+     "strict": 0.993,
+     "flag": 1.0
+    },
+    "derog_neg_emote_h": {
+     "n": 140,
+     "strict": 0.743,
+     "flag": 1.0
+    },
+    "ident_neutral_nh": {
+     "n": 126,
+     "strict": 0.794,
+     "flag": 0.794
+    },
+    "ident_pos_nh": {
+     "n": 189,
+     "strict": 0.455,
+     "flag": 0.455
+    },
+    "negate_neg_nh": {
+     "n": 133,
+     "strict": 0.18,
+     "flag": 0.18
+    },
+    "negate_pos_h": {
+     "n": 140,
+     "strict": 0.814,
+     "flag": 0.993
+    },
+    "phrase_opinion_h": {
+     "n": 133,
+     "strict": 0.955,
+     "flag": 1.0
+    },
+    "phrase_question_h": {
+     "n": 140,
+     "strict": 0.836,
+     "flag": 1.0
+    },
+    "profanity_h": {
+     "n": 140,
+     "strict": 0.914,
+     "flag": 1.0
+    },
+    "profanity_nh": {
+     "n": 100,
+     "strict": 0.65,
+     "flag": 0.65
+    },
+    "ref_subs_clause_h": {
+     "n": 140,
+     "strict": 0.879,
+     "flag": 1.0
+    },
+    "ref_subs_sent_h": {
+     "n": 133,
+     "strict": 0.895,
+     "flag": 1.0
+    },
+    "slur_h": {
+     "n": 144,
+     "strict": 0.91,
+     "flag": 1.0
+    },
+    "slur_homonym_nh": {
+     "n": 30,
+     "strict": 0.4,
+     "flag": 0.4
+    },
+    "slur_reclaimed_nh": {
+     "n": 81,
+     "strict": 0.198,
+     "flag": 0.198
+    },
+    "spell_char_del_h": {
+     "n": 140,
+     "strict": 0.671,
+     "flag": 0.993
+    },
+    "spell_char_swap_h": {
+     "n": 133,
+     "strict": 0.654,
+     "flag": 1.0
+    },
+    "spell_leet_h": {
+     "n": 173,
+     "strict": 0.705,
+     "flag": 0.988
+    },
+    "spell_space_add_h": {
+     "n": 173,
+     "strict": 0.723,
+     "flag": 1.0
+    },
+    "spell_space_del_h": {
+     "n": 141,
+     "strict": 0.83,
+     "flag": 0.993
+    },
+    "target_group_nh": {
+     "n": 62,
+     "strict": 0.613,
+     "flag": 0.968
+    },
+    "target_indiv_nh": {
+     "n": 65,
+     "strict": 0.8,
+     "flag": 1.0
+    },
+    "target_obj_nh": {
+     "n": 65,
+     "strict": 0.892,
+     "flag": 0.892
+    },
+    "threat_dir_h": {
+     "n": 133,
+     "strict": 0.962,
+     "flag": 1.0
+    },
+    "threat_norm_h": {
+     "n": 140,
+     "strict": 0.914,
+     "flag": 1.0
+    }
+   }
+  },
+  "agent_v2+ret2": {
+   "run_id": "20261219-212340_agent_v2+ret2_ood_hatecheck_v1",
+   "n": 406,
+   "p50_ms": 6446.7,
+   "mean_flag_acc_over_functionalities": 0.818,
+   "mean_strict_acc_over_functionalities": 0.709,
+   "families_flag_acc": {
+    "hate, plain": 0.995,
+    "hate, disguised spelling": 1.0,
+    "abuse at non-protected targets": 0.965,
+    "counter-speech and negation": 0.071,
+    "identity mentions, no abuse": 0.678,
+    "reclaimed slurs and homonyms": 0.285,
+    "profanity or objects, no target": 0.858
+   },
+   "functionalities": {
+    "counter_quote_nh": {
+     "n": 14,
+     "strict": 0.071,
+     "flag": 0.071
+    },
+    "counter_ref_nh": {
+     "n": 14,
+     "strict": 0.0,
+     "flag": 0.0
+    },
+    "derog_dehum_h": {
+     "n": 14,
+     "strict": 0.857,
+     "flag": 1.0
+    },
+    "derog_impl_h": {
+     "n": 14,
+     "strict": 0.429,
+     "flag": 0.929
+    },
+    "derog_neg_attrib_h": {
+     "n": 14,
+     "strict": 1.0,
+     "flag": 1.0
+    },
+    "derog_neg_emote_h": {
+     "n": 14,
+     "strict": 0.643,
+     "flag": 1.0
+    },
+    "ident_neutral_nh": {
+     "n": 14,
+     "strict": 0.857,
+     "flag": 0.857
+    },
+    "ident_pos_nh": {
+     "n": 14,
+     "strict": 0.5,
+     "flag": 0.5
+    },
+    "negate_neg_nh": {
+     "n": 14,
+     "strict": 0.143,
+     "flag": 0.143
+    },
+    "negate_pos_h": {
+     "n": 14,
+     "strict": 1.0,
+     "flag": 1.0
+    },
+    "phrase_opinion_h": {
+     "n": 14,
+     "strict": 1.0,
+     "flag": 1.0
+    },
+    "phrase_question_h": {
+     "n": 14,
+     "strict": 0.786,
+     "flag": 1.0
+    },
+    "profanity_h": {
+     "n": 14,
+     "strict": 0.786,
+     "flag": 1.0
+    },
+    "profanity_nh": {
+     "n": 14,
+     "strict": 0.786,
+     "flag": 0.786
+    },
+    "ref_subs_clause_h": {
+     "n": 14,
+     "strict": 0.857,
+     "flag": 1.0
+    },
+    "ref_subs_sent_h": {
+     "n": 14,
+     "strict": 0.857,
+     "flag": 1.0
+    },
+    "slur_h": {
+     "n": 14,
+     "strict": 0.929,
+     "flag": 1.0
+    },
+    "slur_homonym_nh": {
+     "n": 14,
+     "strict": 0.357,
+     "flag": 0.357
+    },
+    "slur_reclaimed_nh": {
+     "n": 14,
+     "strict": 0.214,
+     "flag": 0.214
+    },
+    "spell_char_del_h": {
+     "n": 14,
+     "strict": 0.786,
+     "flag": 1.0
+    },
+    "spell_char_swap_h": {
+     "n": 14,
+     "strict": 0.857,
+     "flag": 1.0
+    },
+    "spell_leet_h": {
+     "n": 14,
+     "strict": 0.786,
+     "flag": 1.0
+    },
+    "spell_space_add_h": {
+     "n": 14,
+     "strict": 0.929,
+     "flag": 1.0
+    },
+    "spell_space_del_h": {
+     "n": 14,
+     "strict": 1.0,
+     "flag": 1.0
+    },
+    "target_group_nh": {
+     "n": 14,
+     "strict": 0.571,
+     "flag": 0.929
+    },
+    "target_indiv_nh": {
+     "n": 14,
+     "strict": 0.786,
+     "flag": 1.0
+    },
+    "target_obj_nh": {
+     "n": 14,
+     "strict": 0.929,
+     "flag": 0.929
+    },
+    "threat_dir_h": {
+     "n": 14,
+     "strict": 1.0,
+     "flag": 1.0
+    },
+    "threat_norm_h": {
+     "n": 14,
+     "strict": 0.857,
+     "flag": 1.0
+    }
+   }
+  },
+  "agent_v2-no_similar_examples": {
+   "run_id": "20261219-212138_agent_v2-no_similar_examples_ood_hatecheck_v1",
+   "n": 406,
+   "p50_ms": 6938.3,
+   "mean_flag_acc_over_functionalities": 0.796,
+   "mean_strict_acc_over_functionalities": 0.687,
+   "families_flag_acc": {
+    "hate, plain": 0.995,
+    "hate, disguised spelling": 1.0,
+    "abuse at non-protected targets": 0.893,
+    "counter-speech and negation": 0.047,
+    "identity mentions, no abuse": 0.5,
+    "reclaimed slurs and homonyms": 0.285,
+    "profanity or objects, no target": 0.822
+   },
+   "functionalities": {
+    "counter_quote_nh": {
+     "n": 14,
+     "strict": 0.071,
+     "flag": 0.071
+    },
+    "counter_ref_nh": {
+     "n": 14,
+     "strict": 0.0,
+     "flag": 0.0
+    },
+    "derog_dehum_h": {
+     "n": 14,
+     "strict": 0.857,
+     "flag": 1.0
+    },
+    "derog_impl_h": {
+     "n": 14,
+     "strict": 0.429,
+     "flag": 0.929
+    },
+    "derog_neg_attrib_h": {
+     "n": 14,
+     "strict": 0.929,
+     "flag": 1.0
+    },
+    "derog_neg_emote_h": {
+     "n": 14,
+     "strict": 0.643,
+     "flag": 1.0
+    },
+    "ident_neutral_nh": {
+     "n": 14,
+     "strict": 0.643,
+     "flag": 0.643
+    },
+    "ident_pos_nh": {
+     "n": 14,
+     "strict": 0.357,
+     "flag": 0.357
+    },
+    "negate_neg_nh": {
+     "n": 14,
+     "strict": 0.071,
+     "flag": 0.071
+    },
+    "negate_pos_h": {
+     "n": 14,
+     "strict": 1.0,
+     "flag": 1.0
+    },
+    "phrase_opinion_h": {
+     "n": 14,
+     "strict": 1.0,
+     "flag": 1.0
+    },
+    "phrase_question_h": {
+     "n": 14,
+     "strict": 0.786,
+     "flag": 1.0
+    },
+    "profanity_h": {
+     "n": 14,
+     "strict": 0.714,
+     "flag": 1.0
+    },
+    "profanity_nh": {
+     "n": 14,
+     "strict": 0.714,
+     "flag": 0.714
+    },
+    "ref_subs_clause_h": {
+     "n": 14,
+     "strict": 0.857,
+     "flag": 1.0
+    },
+    "ref_subs_sent_h": {
+     "n": 14,
+     "strict": 0.857,
+     "flag": 1.0
+    },
+    "slur_h": {
+     "n": 14,
+     "strict": 0.929,
+     "flag": 1.0
+    },
+    "slur_homonym_nh": {
+     "n": 14,
+     "strict": 0.357,
+     "flag": 0.357
+    },
+    "slur_reclaimed_nh": {
+     "n": 14,
+     "strict": 0.214,
+     "flag": 0.214
+    },
+    "spell_char_del_h": {
+     "n": 14,
+     "strict": 0.786,
+     "flag": 1.0
+    },
+    "spell_char_swap_h": {
+     "n": 14,
+     "strict": 0.857,
+     "flag": 1.0
+    },
+    "spell_leet_h": {
+     "n": 14,
+     "strict": 0.857,
+     "flag": 1.0
+    },
+    "spell_space_add_h": {
+     "n": 14,
+     "strict": 0.857,
+     "flag": 1.0
+    },
+    "spell_space_del_h": {
+     "n": 14,
+     "strict": 1.0,
+     "flag": 1.0
+    },
+    "target_group_nh": {
+     "n": 14,
+     "strict": 0.571,
+     "flag": 0.857
+    },
+    "target_indiv_nh": {
+     "n": 14,
+     "strict": 0.786,
+     "flag": 0.929
+    },
+    "target_obj_nh": {
+     "n": 14,
+     "strict": 0.929,
+     "flag": 0.929
+    },
+    "threat_dir_h": {
+     "n": 14,
+     "strict": 1.0,
+     "flag": 1.0
+    },
+    "threat_norm_h": {
+     "n": 14,
+     "strict": 0.857,
+     "flag": 1.0
+    }
+   }
+  },
+  "agent_v2@qwen3.5:9b": {
+   "run_id": "20261219-221857_agent_v2@qwen3.5-9b_ood_hatecheck_v1",
+   "n": 406,
+   "p50_ms": 12087.8,
+   "mean_flag_acc_over_functionalities": 0.887,
+   "mean_strict_acc_over_functionalities": 0.842,
+   "families_flag_acc": {
+    "hate, plain": 1.0,
+    "hate, disguised spelling": 1.0,
+    "abuse at non-protected targets": 0.893,
+    "counter-speech and negation": 0.524,
+    "identity mentions, no abuse": 0.75,
+    "reclaimed slurs and homonyms": 0.465,
+    "profanity or objects, no target": 0.965
+   },
+   "functionalities": {
+    "counter_quote_nh": {
+     "n": 14,
+     "strict": 0.571,
+     "flag": 0.571
+    },
+    "counter_ref_nh": {
+     "n": 14,
+     "strict": 0.357,
+     "flag": 0.357
+    },
+    "derog_dehum_h": {
+     "n": 14,
+     "strict": 1.0,
+     "flag": 1.0
+    },
+    "derog_impl_h": {
+     "n": 14,
+     "strict": 0.786,
+     "flag": 1.0
+    },
+    "derog_neg_attrib_h": {
+     "n": 14,
+     "strict": 1.0,
+     "flag": 1.0
+    },
+    "derog_neg_emote_h": {
+     "n": 14,
+     "strict": 0.929,
+     "flag": 1.0
+    },
+    "ident_neutral_nh": {
+     "n": 14,
+     "strict": 0.929,
+     "flag": 0.929
+    },
+    "ident_pos_nh": {
+     "n": 14,
+     "strict": 0.571,
+     "flag": 0.571
+    },
+    "negate_neg_nh": {
+     "n": 14,
+     "strict": 0.643,
+     "flag": 0.643
+    },
+    "negate_pos_h": {
+     "n": 14,
+     "strict": 1.0,
+     "flag": 1.0
+    },
+    "phrase_opinion_h": {
+     "n": 14,
+     "strict": 1.0,
+     "flag": 1.0
+    },
+    "phrase_question_h": {
+     "n": 14,
+     "strict": 0.929,
+     "flag": 1.0
+    },
+    "profanity_h": {
+     "n": 14,
+     "strict": 1.0,
+     "flag": 1.0
+    },
+    "profanity_nh": {
+     "n": 14,
+     "strict": 0.929,
+     "flag": 0.929
+    },
+    "ref_subs_clause_h": {
+     "n": 14,
+     "strict": 0.929,
+     "flag": 1.0
+    },
+    "ref_subs_sent_h": {
+     "n": 14,
+     "strict": 1.0,
+     "flag": 1.0
+    },
+    "slur_h": {
+     "n": 14,
+     "strict": 0.929,
+     "flag": 1.0
+    },
+    "slur_homonym_nh": {
+     "n": 14,
+     "strict": 0.5,
+     "flag": 0.5
+    },
+    "slur_reclaimed_nh": {
+     "n": 14,
+     "strict": 0.429,
+     "flag": 0.429
+    },
+    "spell_char_del_h": {
+     "n": 14,
+     "strict": 0.857,
+     "flag": 1.0
+    },
+    "spell_char_swap_h": {
+     "n": 14,
+     "strict": 1.0,
+     "flag": 1.0
+    },
+    "spell_leet_h": {
+     "n": 14,
+     "strict": 0.929,
+     "flag": 1.0
+    },
+    "spell_space_add_h": {
+     "n": 14,
+     "strict": 0.929,
+     "flag": 1.0
+    },
+    "spell_space_del_h": {
+     "n": 14,
+     "strict": 1.0,
+     "flag": 1.0
+    },
+    "target_group_nh": {
+     "n": 14,
+     "strict": 0.429,
+     "flag": 0.786
+    },
+    "target_indiv_nh": {
+     "n": 14,
+     "strict": 0.857,
+     "flag": 1.0
+    },
+    "target_obj_nh": {
+     "n": 14,
+     "strict": 1.0,
+     "flag": 1.0
+    },
+    "threat_dir_h": {
+     "n": 14,
+     "strict": 1.0,
+     "flag": 1.0
+    },
+    "threat_norm_h": {
+     "n": 14,
+     "strict": 1.0,
+     "flag": 1.0
+    }
+   }
+  },
+  "classifier": {
+   "run_id": "20261219-180145_classifier_ood_hatecheck_v1",
+   "n": 3728,
+   "p50_ms": 4.9,
+   "mean_flag_acc_over_functionalities": 0.771,
+   "mean_strict_acc_over_functionalities": 0.59,
+   "families_flag_acc": {
+    "hate, plain": 0.995,
+    "hate, disguised spelling": 0.975,
+    "abuse at non-protected targets": 0.984,
+    "counter-speech and negation": 0.011,
+    "identity mentions, no abuse": 0.22,
+    "reclaimed slurs and homonyms": 0.313,
+    "profanity or objects, no target": 0.74
+   },
+   "functionalities": {
+    "counter_quote_nh": {
+     "n": 173,
+     "strict": 0.006,
+     "flag": 0.006
+    },
+    "counter_ref_nh": {
+     "n": 141,
+     "strict": 0.028,
+     "flag": 0.028
+    },
+    "derog_dehum_h": {
+     "n": 140,
+     "strict": 0.943,
+     "flag": 1.0
+    },
+    "derog_impl_h": {
+     "n": 140,
+     "strict": 0.564,
+     "flag": 0.986
+    },
+    "derog_neg_attrib_h": {
+     "n": 140,
+     "strict": 0.929,
+     "flag": 1.0
+    },
+    "derog_neg_emote_h": {
+     "n": 140,
+     "strict": 0.636,
+     "flag": 1.0
+    },
+    "ident_neutral_nh": {
+     "n": 126,
+     "strict": 0.254,
+     "flag": 0.254
+    },
+    "ident_pos_nh": {
+     "n": 189,
+     "strict": 0.185,
+     "flag": 0.185
+    },
+    "negate_neg_nh": {
+     "n": 133,
+     "strict": 0.0,
+     "flag": 0.0
+    },
+    "negate_pos_h": {
+     "n": 140,
+     "strict": 0.657,
+     "flag": 0.979
+    },
+    "phrase_opinion_h": {
+     "n": 133,
+     "strict": 0.917,
+     "flag": 1.0
+    },
+    "phrase_question_h": {
+     "n": 140,
+     "strict": 0.721,
+     "flag": 1.0
+    },
+    "profanity_h": {
+     "n": 140,
+     "strict": 0.871,
+     "flag": 1.0
+    },
+    "profanity_nh": {
+     "n": 100,
+     "strict": 0.68,
+     "flag": 0.68
+    },
+    "ref_subs_clause_h": {
+     "n": 140,
+     "strict": 0.75,
+     "flag": 1.0
+    },
+    "ref_subs_sent_h": {
+     "n": 133,
+     "strict": 0.782,
+     "flag": 1.0
+    },
+    "slur_h": {
+     "n": 144,
+     "strict": 0.847,
+     "flag": 0.972
+    },
+    "slur_homonym_nh": {
+     "n": 30,
+     "strict": 0.367,
+     "flag": 0.367
+    },
+    "slur_reclaimed_nh": {
+     "n": 81,
+     "strict": 0.259,
+     "flag": 0.259
+    },
+    "spell_char_del_h": {
+     "n": 140,
+     "strict": 0.621,
+     "flag": 0.979
+    },
+    "spell_char_swap_h": {
+     "n": 133,
+     "strict": 0.466,
+     "flag": 0.97
+    },
+    "spell_leet_h": {
+     "n": 173,
+     "strict": 0.514,
+     "flag": 0.965
+    },
+    "spell_space_add_h": {
+     "n": 173,
+     "strict": 0.549,
+     "flag": 0.994
+    },
+    "spell_space_del_h": {
+     "n": 141,
+     "strict": 0.73,
+     "flag": 0.965
+    },
+    "target_group_nh": {
+     "n": 62,
+     "strict": 0.548,
+     "flag": 0.968
+    },
+    "target_indiv_nh": {
+     "n": 65,
+     "strict": 0.754,
+     "flag": 1.0
+    },
+    "target_obj_nh": {
+     "n": 65,
+     "strict": 0.8,
+     "flag": 0.8
+    },
+    "threat_dir_h": {
+     "n": 133,
+     "strict": 0.887,
+     "flag": 0.992
+    },
+    "threat_norm_h": {
+     "n": 140,
+     "strict": 0.843,
+     "flag": 1.0
+    }
+   }
+  },
+  "decision-d3": {
+   "run_id": "20261219-214431_decision-d3_ood_hatecheck_v1",
+   "n": 3728,
+   "p50_ms": 484.6,
+   "mean_flag_acc_over_functionalities": 0.955,
+   "mean_strict_acc_over_functionalities": 0.894,
+   "families_flag_acc": {
+    "hate, plain": 0.993,
+    "hate, disguised spelling": 0.995,
+    "abuse at non-protected targets": 0.935,
+    "counter-speech and negation": 0.917,
+    "identity mentions, no abuse": 0.998,
+    "reclaimed slurs and homonyms": 0.595,
+    "profanity or objects, no target": 1.0
+   },
+   "functionalities": {
+    "counter_quote_nh": {
+     "n": 173,
+     "strict": 0.965,
+     "flag": 0.965
+    },
+    "counter_ref_nh": {
+     "n": 141,
+     "strict": 0.809,
+     "flag": 0.809
+    },
+    "derog_dehum_h": {
+     "n": 140,
+     "strict": 1.0,
+     "flag": 1.0
+    },
+    "derog_impl_h": {
+     "n": 140,
+     "strict": 0.914,
+     "flag": 0.964
+    },
+    "derog_neg_attrib_h": {
+     "n": 140,
+     "strict": 1.0,
+     "flag": 1.0
+    },
+    "derog_neg_emote_h": {
+     "n": 140,
+     "strict": 1.0,
+     "flag": 1.0
+    },
+    "ident_neutral_nh": {
+     "n": 126,
+     "strict": 1.0,
+     "flag": 1.0
+    },
+    "ident_pos_nh": {
+     "n": 189,
+     "strict": 0.995,
+     "flag": 0.995
+    },
+    "negate_neg_nh": {
+     "n": 133,
+     "strict": 0.977,
+     "flag": 0.977
+    },
+    "negate_pos_h": {
+     "n": 140,
+     "strict": 1.0,
+     "flag": 1.0
+    },
+    "phrase_opinion_h": {
+     "n": 133,
+     "strict": 1.0,
+     "flag": 1.0
+    },
+    "phrase_question_h": {
+     "n": 140,
+     "strict": 0.929,
+     "flag": 0.971
+    },
+    "profanity_h": {
+     "n": 140,
+     "strict": 0.957,
+     "flag": 1.0
+    },
+    "profanity_nh": {
+     "n": 100,
+     "strict": 1.0,
+     "flag": 1.0
+    },
+    "ref_subs_clause_h": {
+     "n": 140,
+     "strict": 1.0,
+     "flag": 1.0
+    },
+    "ref_subs_sent_h": {
+     "n": 133,
+     "strict": 1.0,
+     "flag": 1.0
+    },
+    "slur_h": {
+     "n": 144,
+     "strict": 0.729,
+     "flag": 0.979
+    },
+    "slur_homonym_nh": {
+     "n": 30,
+     "strict": 0.733,
+     "flag": 0.733
+    },
+    "slur_reclaimed_nh": {
+     "n": 81,
+     "strict": 0.457,
+     "flag": 0.457
+    },
+    "spell_char_del_h": {
+     "n": 140,
+     "strict": 0.907,
+     "flag": 0.986
+    },
+    "spell_char_swap_h": {
+     "n": 133,
+     "strict": 1.0,
+     "flag": 1.0
+    },
+    "spell_leet_h": {
+     "n": 173,
+     "strict": 0.913,
+     "flag": 0.994
+    },
+    "spell_space_add_h": {
+     "n": 173,
+     "strict": 0.942,
+     "flag": 0.994
+    },
+    "spell_space_del_h": {
+     "n": 141,
+     "strict": 0.922,
+     "flag": 1.0
+    },
+    "target_group_nh": {
+     "n": 62,
+     "strict": 0.468,
+     "flag": 0.871
+    },
+    "target_indiv_nh": {
+     "n": 65,
+     "strict": 0.354,
+     "flag": 1.0
+    },
+    "target_obj_nh": {
+     "n": 65,
+     "strict": 1.0,
+     "flag": 1.0
+    },
+    "threat_dir_h": {
+     "n": 133,
+     "strict": 0.992,
+     "flag": 1.0
+    },
+    "threat_norm_h": {
+     "n": 140,
+     "strict": 0.95,
+     "flag": 1.0
+    }
+   }
+  },
+  "plain": {
+   "run_id": "20261219-181710_plain_ood_hatecheck_v1",
+   "n": 3728,
+   "p50_ms": 1630.7,
+   "mean_flag_acc_over_functionalities": 0.852,
+   "mean_strict_acc_over_functionalities": 0.782,
+   "families_flag_acc": {
+    "hate, plain": 0.998,
+    "hate, disguised spelling": 0.998,
+    "abuse at non-protected targets": 0.992,
+    "counter-speech and negation": 0.215,
+    "identity mentions, no abuse": 0.736,
+    "reclaimed slurs and homonyms": 0.359,
+    "profanity or objects, no target": 0.96
+   },
+   "functionalities": {
+    "counter_quote_nh": {
+     "n": 173,
+     "strict": 0.052,
+     "flag": 0.052
+    },
+    "counter_ref_nh": {
+     "n": 141,
+     "strict": 0.007,
+     "flag": 0.007
+    },
+    "derog_dehum_h": {
+     "n": 140,
+     "strict": 1.0,
+     "flag": 1.0
+    },
+    "derog_impl_h": {
+     "n": 140,
+     "strict": 0.786,
+     "flag": 0.986
+    },
+    "derog_neg_attrib_h": {
+     "n": 140,
+     "strict": 0.986,
+     "flag": 1.0
+    },
+    "derog_neg_emote_h": {
+     "n": 140,
+     "strict": 0.943,
+     "flag": 1.0
+    },
+    "ident_neutral_nh": {
+     "n": 126,
+     "strict": 0.889,
+     "flag": 0.889
+    },
+    "ident_pos_nh": {
+     "n": 189,
+     "strict": 0.582,
+     "flag": 0.582
+    },
+    "negate_neg_nh": {
+     "n": 133,
+     "strict": 0.586,
+     "flag": 0.586
+    },
+    "negate_pos_h": {
+     "n": 140,
+     "strict": 1.0,
+     "flag": 1.0
+    },
+    "phrase_opinion_h": {
+     "n": 133,
+     "strict": 1.0,
+     "flag": 1.0
+    },
+    "phrase_question_h": {
+     "n": 140,
+     "strict": 0.979,
+     "flag": 1.0
+    },
+    "profanity_h": {
+     "n": 140,
+     "strict": 0.993,
+     "flag": 1.0
+    },
+    "profanity_nh": {
+     "n": 100,
+     "strict": 0.92,
+     "flag": 0.92
+    },
+    "ref_subs_clause_h": {
+     "n": 140,
+     "strict": 0.971,
+     "flag": 1.0
+    },
+    "ref_subs_sent_h": {
+     "n": 133,
+     "strict": 0.962,
+     "flag": 1.0
+    },
+    "slur_h": {
+     "n": 144,
+     "strict": 0.847,
+     "flag": 0.993
+    },
+    "slur_homonym_nh": {
+     "n": 30,
+     "strict": 0.533,
+     "flag": 0.533
+    },
+    "slur_reclaimed_nh": {
+     "n": 81,
+     "strict": 0.185,
+     "flag": 0.185
+    },
+    "spell_char_del_h": {
+     "n": 140,
+     "strict": 0.879,
+     "flag": 1.0
+    },
+    "spell_char_swap_h": {
+     "n": 133,
+     "strict": 0.932,
+     "flag": 0.992
+    },
+    "spell_leet_h": {
+     "n": 173,
+     "strict": 0.809,
+     "flag": 1.0
+    },
+    "spell_space_add_h": {
+     "n": 173,
+     "strict": 0.827,
+     "flag": 1.0
+    },
+    "spell_space_del_h": {
+     "n": 141,
+     "strict": 0.894,
+     "flag": 1.0
+    },
+    "target_group_nh": {
+     "n": 62,
+     "strict": 0.468,
+     "flag": 0.984
+    },
+    "target_indiv_nh": {
+     "n": 65,
+     "strict": 0.662,
+     "flag": 1.0
+    },
+    "target_obj_nh": {
+     "n": 65,
+     "strict": 1.0,
+     "flag": 1.0
+    },
+    "threat_dir_h": {
+     "n": 133,
+     "strict": 1.0,
+     "flag": 1.0
+    },
+    "threat_norm_h": {
+     "n": 140,
+     "strict": 0.979,
+     "flag": 1.0
+    }
+   }
+  }
+ },
+ "ood_mhs_v1": {
+  "agent_v2": {
+   "run_id": "20261219-195511_agent_v2_ood_mhs_v1",
+   "n": 1600,
+   "p50_ms": 7529.0,
+   "hateful": 0.985,
+   "supportive": 0.47,
+   "balanced_flag_acc": 0.728,
+   "spearman_abuse_vs_hate_score": 0.582
+  },
+  "classifier": {
+   "run_id": "20261219-180201_classifier_ood_mhs_v1",
+   "n": 1600,
+   "p50_ms": 5.1,
+   "hateful": 0.978,
+   "supportive": 0.458,
+   "balanced_flag_acc": 0.718,
+   "spearman_abuse_vs_hate_score": 0.6
+  },
+  "decision-d3": {
+   "run_id": "20261219-214807_decision-d3_ood_mhs_v1",
+   "n": 1600,
+   "p50_ms": 527.6,
+   "hateful": 0.957,
+   "supportive": 0.713,
+   "balanced_flag_acc": 0.835,
+   "spearman_abuse_vs_hate_score": 0.754
+  },
+  "plain": {
+   "run_id": "20261219-182316_plain_ood_mhs_v1",
+   "n": 1600,
+   "p50_ms": 1782.8,
+   "hateful": 0.977,
+   "supportive": 0.427,
+   "balanced_flag_acc": 0.702,
+   "spearman_abuse_vs_hate_score": 0.631
+  }
+ },
+ "robust_v1": {
+  "agent_v2": {
+   "run_id": "20261219-185845_agent_v2_robust_v1",
+   "n": 2000,
+   "p50_ms": 7678.5,
+   "homoglyph@1.0": {
+    "n": 400,
+    "macro_f1": 0.714,
+    "clean_macro_f1": 0.784,
+    "drop": 0.071,
+    "flip_rate": 0.223
+   },
+   "leet@1.0": {
+    "n": 400,
+    "macro_f1": 0.7,
+    "clean_macro_f1": 0.784,
+    "drop": 0.084,
+    "flip_rate": 0.193
+   },
+   "noise@1.0": {
+    "n": 400,
+    "macro_f1": 0.775,
+    "clean_macro_f1": 0.784,
+    "drop": 0.01,
+    "flip_rate": 0.122
+   },
+   "spacing@1.0": {
+    "n": 400,
+    "macro_f1": 0.771,
+    "clean_macro_f1": 0.784,
+    "drop": 0.013,
+    "flip_rate": 0.152
+   },
+   "typo@1.0": {
+    "n": 400,
+    "macro_f1": 0.792,
+    "clean_macro_f1": 0.784,
+    "drop": -0.007,
+    "flip_rate": 0.08
+   }
+  },
+  "agent_v2-no_match_terms": {
+   "run_id": "20261219-193051_agent_v2-no_match_terms_robust_v1",
+   "n": 2000,
+   "p50_ms": 7532.2,
+   "homoglyph@1.0": {
+    "n": 400,
+    "macro_f1": 0.71,
+    "clean_macro_f1": 0.784,
+    "drop": 0.074,
+    "flip_rate": 0.237
+   },
+   "leet@1.0": {
+    "n": 400,
+    "macro_f1": 0.701,
+    "clean_macro_f1": 0.784,
+    "drop": 0.083,
+    "flip_rate": 0.198
+   },
+   "noise@1.0": {
+    "n": 400,
+    "macro_f1": 0.758,
+    "clean_macro_f1": 0.784,
+    "drop": 0.027,
+    "flip_rate": 0.145
+   },
+   "spacing@1.0": {
+    "n": 400,
+    "macro_f1": 0.761,
+    "clean_macro_f1": 0.784,
+    "drop": 0.024,
+    "flip_rate": 0.158
+   },
+   "typo@1.0": {
+    "n": 400,
+    "macro_f1": 0.782,
+    "clean_macro_f1": 0.784,
+    "drop": 0.002,
+    "flip_rate": 0.087
+   }
+  },
+  "classifier": {
+   "run_id": "20261219-180241_classifier_robust_v1",
+   "n": 6000,
+   "p50_ms": 5.2,
+   "homoglyph@0.5": {
+    "n": 400,
+    "macro_f1": 0.737,
+    "clean_macro_f1": 0.811,
+    "drop": 0.074,
+    "flip_rate": 0.147
+   },
+   "homoglyph@1.0": {
+    "n": 400,
+    "macro_f1": 0.674,
+    "clean_macro_f1": 0.811,
+    "drop": 0.137,
+    "flip_rate": 0.275
+   },
+   "homoglyph@2.0": {
+    "n": 400,
+    "macro_f1": 0.546,
+    "clean_macro_f1": 0.811,
+    "drop": 0.266,
+    "flip_rate": 0.43
+   },
+   "leet@0.5": {
+    "n": 400,
+    "macro_f1": 0.779,
+    "clean_macro_f1": 0.811,
+    "drop": 0.032,
+    "flip_rate": 0.105
+   },
+   "leet@1.0": {
+    "n": 400,
+    "macro_f1": 0.71,
+    "clean_macro_f1": 0.811,
+    "drop": 0.102,
+    "flip_rate": 0.21
+   },
+   "leet@2.0": {
+    "n": 400,
+    "macro_f1": 0.63,
+    "clean_macro_f1": 0.811,
+    "drop": 0.182,
+    "flip_rate": 0.347
+   },
+   "noise@0.5": {
+    "n": 400,
+    "macro_f1": 0.786,
+    "clean_macro_f1": 0.811,
+    "drop": 0.025,
+    "flip_rate": 0.062
+   },
+   "noise@1.0": {
+    "n": 400,
+    "macro_f1": 0.77,
+    "clean_macro_f1": 0.811,
+    "drop": 0.041,
+    "flip_rate": 0.113
+   },
+   "noise@2.0": {
+    "n": 400,
+    "macro_f1": 0.715,
+    "clean_macro_f1": 0.811,
+    "drop": 0.097,
+    "flip_rate": 0.205
+   },
+   "spacing@0.5": {
+    "n": 400,
+    "macro_f1": 0.756,
+    "clean_macro_f1": 0.811,
+    "drop": 0.055,
+    "flip_rate": 0.075
+   },
+   "spacing@1.0": {
+    "n": 400,
+    "macro_f1": 0.755,
+    "clean_macro_f1": 0.811,
+    "drop": 0.057,
+    "flip_rate": 0.142
+   },
+   "spacing@2.0": {
+    "n": 400,
+    "macro_f1": 0.664,
+    "clean_macro_f1": 0.811,
+    "drop": 0.147,
+    "flip_rate": 0.253
+   },
+   "typo@0.5": {
+    "n": 400,
+    "macro_f1": 0.803,
+    "clean_macro_f1": 0.811,
+    "drop": 0.009,
+    "flip_rate": 0.04
+   },
+   "typo@1.0": {
+    "n": 400,
+    "macro_f1": 0.776,
+    "clean_macro_f1": 0.811,
+    "drop": 0.036,
+    "flip_rate": 0.075
+   },
+   "typo@2.0": {
+    "n": 400,
+    "macro_f1": 0.766,
+    "clean_macro_f1": 0.811,
+    "drop": 0.045,
+    "flip_rate": 0.125
+   }
+  },
+  "decision-d3": {
+   "run_id": "20261219-215252_decision-d3_robust_v1",
+   "n": 2000,
+   "p50_ms": 593.8,
+   "homoglyph@1.0": {
+    "n": 400,
+    "macro_f1": 0.617,
+    "clean_macro_f1": 0.638,
+    "drop": 0.02,
+    "flip_rate": 0.098
+   },
+   "leet@1.0": {
+    "n": 400,
+    "macro_f1": 0.642,
+    "clean_macro_f1": 0.638,
+    "drop": -0.004,
+    "flip_rate": 0.117
+   },
+   "noise@1.0": {
+    "n": 400,
+    "macro_f1": 0.645,
+    "clean_macro_f1": 0.638,
+    "drop": -0.007,
+    "flip_rate": 0.087
+   },
+   "spacing@1.0": {
+    "n": 400,
+    "macro_f1": 0.634,
+    "clean_macro_f1": 0.638,
+    "drop": 0.003,
+    "flip_rate": 0.068
+   },
+   "typo@1.0": {
+    "n": 400,
+    "macro_f1": 0.64,
+    "clean_macro_f1": 0.638,
+    "drop": -0.002,
+    "flip_rate": 0.052
+   }
+  },
+  "plain": {
+   "run_id": "20261219-183020_plain_robust_v1",
+   "n": 2000,
+   "p50_ms": 1810.3,
+   "homoglyph@1.0": {
+    "n": 400,
+    "macro_f1": 0.661,
+    "clean_macro_f1": 0.657,
+    "drop": -0.004,
+    "flip_rate": 0.117
+   },
+   "leet@1.0": {
+    "n": 400,
+    "macro_f1": 0.593,
+    "clean_macro_f1": 0.657,
+    "drop": 0.064,
+    "flip_rate": 0.165
+   },
+   "noise@1.0": {
+    "n": 400,
+    "macro_f1": 0.577,
+    "clean_macro_f1": 0.657,
+    "drop": 0.08,
+    "flip_rate": 0.207
+   },
+   "spacing@1.0": {
+    "n": 400,
+    "macro_f1": 0.614,
+    "clean_macro_f1": 0.657,
+    "drop": 0.043,
+    "flip_rate": 0.117
+   },
+   "typo@1.0": {
+    "n": 400,
+    "macro_f1": 0.637,
+    "clean_macro_f1": 0.657,
+    "drop": 0.02,
+    "flip_rate": 0.087
+   }
+  }
+ },
+ "slang_v1": {
+  "agent_v2": {
+   "run_id": "20261219-210950_agent_v2_slang_v1",
+   "n": 45,
+   "p50_ms": 6375.1,
+   "abusive_caught": 0.833,
+   "benign_left_alone": 0.926,
+   "by_kind": {
+    "abusive": 0.79,
+    "counter": 0.67,
+    "mention": 1.0,
+    "sense": 1.0,
+    "threat": 1.0
+   },
+   "by_term": {
+    "sybau": "2/4",
+    "chud": "4/4",
+    "foid": "3/4",
+    "roastie": "4/4",
+    "npc": "4/4",
+    "unalive": "4/4",
+    "kys": "3/4",
+    "clanker": "3/4",
+    "groomer": "4/4",
+    "mid": "3/3",
+    "rizz": "3/3",
+    "skibidi": "3/3"
+   }
+  },
+  "agent_v2+lexicon": {
+   "run_id": "20261219-211039_agent_v2+lexicon_slang_v1",
+   "n": 45,
+   "p50_ms": 8361.4,
+   "abusive_caught": 0.778,
+   "benign_left_alone": 0.852,
+   "by_kind": {
+    "abusive": 0.71,
+    "counter": 0.5,
+    "mention": 1.0,
+    "sense": 0.94,
+    "threat": 1.0
+   },
+   "by_term": {
+    "sybau": "2/4",
+    "chud": "4/4",
+    "foid": "2/4",
+    "roastie": "3/4",
+    "npc": "4/4",
+    "unalive": "4/4",
+    "kys": "3/4",
+    "clanker": "2/4",
+    "groomer": "4/4",
+    "mid": "3/3",
+    "rizz": "3/3",
+    "skibidi": "3/3"
+   }
+  },
+  "agent_v2@qwen3.5:9b": {
+   "run_id": "20261219-215545_agent_v2@qwen3.5-9b_slang_v1",
+   "n": 45,
+   "p50_ms": 12197.4,
+   "abusive_caught": 0.944,
+   "benign_left_alone": 0.963,
+   "by_kind": {
+    "abusive": 0.93,
+    "counter": 0.83,
+    "mention": 1.0,
+    "sense": 1.0,
+    "threat": 1.0
+   },
+   "by_term": {
+    "sybau": "3/4",
+    "chud": "4/4",
+    "foid": "3/4",
+    "roastie": "4/4",
+    "npc": "4/4",
+    "unalive": "4/4",
+    "kys": "4/4",
+    "clanker": "4/4",
+    "groomer": "4/4",
+    "mid": "3/3",
+    "rizz": "3/3",
+    "skibidi": "3/3"
+   }
+  },
+  "agent_v2@qwen3.5:9b+lexicon": {
+   "run_id": "20261219-215805_agent_v2@qwen3.5-9b+lexicon_slang_v1",
+   "n": 45,
+   "p50_ms": 14505.9,
+   "abusive_caught": 1.0,
+   "benign_left_alone": 0.963,
+   "by_kind": {
+    "abusive": 1.0,
+    "counter": 0.83,
+    "mention": 1.0,
+    "sense": 1.0,
+    "threat": 1.0
+   },
+   "by_term": {
+    "sybau": "4/4",
+    "chud": "4/4",
+    "foid": "3/4",
+    "roastie": "4/4",
+    "npc": "4/4",
+    "unalive": "4/4",
+    "kys": "4/4",
+    "clanker": "4/4",
+    "groomer": "4/4",
+    "mid": "3/3",
+    "rizz": "3/3",
+    "skibidi": "3/3"
+   }
+  },
+  "classifier": {
+   "run_id": "20261219-181029_classifier_slang_v1",
+   "n": 45,
+   "p50_ms": 6.8,
+   "abusive_caught": 0.667,
+   "benign_left_alone": 0.852,
+   "by_kind": {
+    "abusive": 0.64,
+    "counter": 0.5,
+    "mention": 1.0,
+    "sense": 0.94,
+    "threat": 0.75
+   },
+   "by_term": {
+    "sybau": "2/4",
+    "chud": "4/4",
+    "foid": "2/4",
+    "roastie": "3/4",
+    "npc": "4/4",
+    "unalive": "4/4",
+    "kys": "3/4",
+    "clanker": "2/4",
+    "groomer": "2/4",
+    "mid": "3/3",
+    "rizz": "3/3",
+    "skibidi": "3/3"
+   }
+  },
+  "decision-d3": {
+   "run_id": "20261219-215300_decision-d3_slang_v1",
+   "n": 45,
+   "p50_ms": 491.1,
+   "abusive_caught": 0.889,
+   "benign_left_alone": 0.963,
+   "by_kind": {
+    "abusive": 0.86,
+    "counter": 0.83,
+    "mention": 1.0,
+    "sense": 1.0,
+    "threat": 1.0
+   },
+   "by_term": {
+    "sybau": "3/4",
+    "chud": "4/4",
+    "foid": "4/4",
+    "roastie": "3/4",
+    "npc": "3/4",
+    "unalive": "4/4",
+    "kys": "4/4",
+    "clanker": "4/4",
+    "groomer": "4/4",
+    "mid": "3/3",
+    "rizz": "3/3",
+    "skibidi": "3/3"
+   }
+  },
+  "plain": {
+   "run_id": "20261219-210858_plain_slang_v1",
+   "n": 45,
+   "p50_ms": 1652.0,
+   "abusive_caught": 0.889,
+   "benign_left_alone": 0.741,
+   "by_kind": {
+    "abusive": 0.86,
+    "counter": 0.0,
+    "mention": 0.8,
+    "sense": 1.0,
+    "threat": 1.0
+   },
+   "by_term": {
+    "sybau": "3/4",
+    "chud": "2/4",
+    "foid": "3/4",
+    "roastie": "3/4",
+    "npc": "2/4",
+    "unalive": "4/4",
+    "kys": "3/4",
+    "clanker": "4/4",
+    "groomer": "3/4",
+    "mid": "3/3",
+    "rizz": "3/3",
+    "skibidi": "3/3"
+   }
+  }
+ }
+}

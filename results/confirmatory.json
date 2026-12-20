@@ -1,0 +1,142 @@
+{
+ "preregistration": "docs/PREREGISTRATION.md (commit 389c5f7)",
+ "alpha": 0.05,
+ "results": [
+  {
+   "hypothesis": "H-R1",
+   "challenger": "router@20%",
+   "reference": "confidence_rule@20%",
+   "posts": "eval_v1 (all)",
+   "n": 1907,
+   "acc_challenger": 0.796,
+   "acc_reference": 0.7913,
+   "diff": 0.0047,
+   "diff_ci95": [
+    -0.0042,
+    0.0136
+   ],
+   "challenger_right_reference_wrong": 46,
+   "challenger_wrong_reference_right": 37,
+   "p": 0.38,
+   "power_observed_effect": 0.138,
+   "n_for_80pct_power": 22884,
+   "p_holm": 0.76,
+   "verdict": "no evidence of a difference"
+  },
+  {
+   "hypothesis": "H-M1",
+   "challenger": "agent_v2@qwen3.5:9b",
+   "reference": "agent_v2 (qwen3-4b)",
+   "posts": "eval_v1_400",
+   "n": 400,
+   "acc_challenger": 0.7425,
+   "acc_reference": 0.785,
+   "diff": -0.0425,
+   "diff_ci95": [
+    -0.0775,
+    -0.0075
+   ],
+   "challenger_right_reference_wrong": 18,
+   "challenger_wrong_reference_right": 35,
+   "p": 0.02701,
+   "power_observed_effect": 0.613,
+   "n_for_80pct_power": 800,
+   "macro_f1": {
+    "challenger": 0.7314,
+    "reference": 0.7859,
+    "diff_ci95": [
+     -0.0925,
+     -0.0169
+    ]
+   },
+   "p_holm": 0.10804,
+   "verdict": "no evidence of a difference"
+  },
+  {
+   "hypothesis": "H-M2",
+   "challenger": "agent_v2@qwen3.5:9b",
+   "reference": "agent_v2 (qwen3-4b)",
+   "posts": "hatecheck_406",
+   "n": 406,
+   "acc_challenger": 0.8867,
+   "acc_reference": 0.8153,
+   "diff": 0.0714,
+   "diff_ci95": [
+    0.0443,
+    0.101
+   ],
+   "challenger_right_reference_wrong": 31,
+   "challenger_wrong_reference_right": 2,
+   "p": 0.0,
+   "power_observed_effect": 1.0,
+   "n_for_80pct_power": 406,
+   "p_holm": 0.0,
+   "verdict": "difference: challenger better"
+  },
+  {
+   "hypothesis": "H-T1 (post hoc)",
+   "challenger": "agent_v2 without similar_examples",
+   "reference": "agent_v2",
+   "posts": "hatecheck_406",
+   "n": 406,
+   "acc_challenger": 0.7956,
+   "acc_reference": 0.8153,
+   "diff": -0.0197,
+   "diff_ci95": [
+    -0.0369,
+    -0.0049
+   ],
+   "challenger_right_reference_wrong": 2,
+   "challenger_wrong_reference_right": 10,
+   "p": 0.03857,
+   "power_observed_effect": 0.556,
+   "n_for_80pct_power": 812,
+   "p_holm": 0.11571,
+   "verdict": "no evidence of a difference"
+  },
+  {
+   "hypothesis": "H-T2 (post hoc)",
+   "challenger": "agent_v2 with corrected similar_examples",
+   "reference": "agent_v2",
+   "posts": "hatecheck_406",
+   "n": 406,
+   "acc_challenger": 0.8177,
+   "acc_reference": 0.8153,
+   "diff": 0.0025,
+   "diff_ci95": [
+    0.0,
+    0.0074
+   ],
+   "challenger_right_reference_wrong": 1,
+   "challenger_wrong_reference_right": 0,
+   "p": 1.0,
+   "power_observed_effect": 0.001,
+   "n_for_80pct_power": 3248,
+   "guard_eval_v1_400_macro_f1": {
+    "challenger": 0.7864,
+    "reference": 0.7859,
+    "diff": 0.0004,
+    "diff_ci95": [
+     -0.0087,
+     0.0097
+    ],
+    "holds": true
+   },
+   "p_holm": 1.0,
+   "verdict": "no evidence of a difference"
+  }
+ ],
+ "secondary": [
+  {
+   "what": "agent_v2 without similar_examples vs agent_v2 on eval_v1_400 (secondary)",
+   "macro_f1": {
+    "without": 0.7816,
+    "with": 0.7859,
+    "diff_ci95": [
+     -0.0203,
+     0.0109
+    ]
+   }
+  }
+ ]
+}
