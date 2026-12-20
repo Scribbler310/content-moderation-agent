@@ -905,6 +905,22 @@ bash scripts/run_stress5.sh > results/raw/stress_runs5.log 2>&1   # exploratory:
 
 **Phase 3b stop.** Waiting for the user's "continue".
 
+### 3b.9 Why the 9B defers less: server, thinking, probe (amendments A2, A3)
+
+**Commands:**
+
+```bash
+bash scripts/run_stress6.sh > results/raw/stress_runs6.log 2>&1    # 9B on llama-server, reasoning off
+bash scripts/run_stress7.sh > results/raw/stress_runs7.log 2>&1    # 9B on Ollama, thinking on, half-subsets (about 3.5 hours)
+PYTHONUTF8=1 $P -m scripts.trace_agent "agent_v2@qwen3.5:9b+think" ood_hatecheck_v1 data/eval/hatecheck_203.txt --pipeline agent --agent-version v2 --model qwen3.5:9b --round-tokens 2048 --final-tokens 2048 --tag think
+PYTHONUTF8=1 $P -m eval.disagreement            # results/disagreement.md, includes the same-ids thinking check
+PYTHONUTF8=1 $P -m eval.probe extract tfidf      # also: deberta, qwen3-embedding (Ollama), qwen3-4b and qwen3.5-9b (llama-server -Embeddings)
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/start-llm.ps1 -Model qwen3.5-9b -Embeddings
+PYTHONUTF8=1 $P -m eval.probe report             # results/probe.md
+```
+
+**Result:** the server does not explain the 9B's lower deference (0.865 on both); thinking lowers it further (-0.09 on the same ids, accuracy 0.886 to 0.930 on HateCheck) at 64 s per post; the 4B and 9B embeddings separate counter-speech from hate equally (0.92), so the difference is in the decision, not perception. DECISIONS D3.15.
+
 ## Phase 4: API, container, write-up
 
 Goal: serve the moderation decision behind a small HTTP API that a platform could call, packaged as a container, without logging post text.
@@ -938,7 +954,7 @@ MOD_ESCALATE=agent docker compose up -d                  # escalate uncertain po
 docker compose down
 ```
 
-**Measured (CPU, 4 threads):** 27 ms median for one post; 72 ms for 16 posts; 326 ms for 64 posts (about 5 ms per post); 480 MB memory. With no LLM server running and escalation on, the post gets the classifier answer with `degraded: true` and `moderation_llm_fallbacks_total` goes up. Hardening and contents: DECISIONS D4.3.
+**Measured (CPU, 4 threads):** 27 ms median for one post; 72 ms for 16 posts; 326 ms for 64 posts (about 5 ms per post); 480 MB memory. With no LLM server running and escalation on, the post gets the classifier answer with `degraded: true` and `moderation_llm_fallbacks_total` goes up. With llama-server (Qwen3-4B) running on the host and every post escalated, a two-post batch took 5.4 s, both answers came from the agent with reasons and policy sections, and no fallback was counted. Hardening and contents: DECISIONS D4.3.
 
 ### 4.3 CI
 
@@ -974,3 +990,5 @@ docker compose down
 | T24 | `grep '^mod_'` on `/metrics` shows nothing | metric names start with `moderation_` | `grep '^moderation_'` | 4.2 |
 | T25 | CI draft check `docker logs api \| grep -qv TEXT` would pass even if text leaked | `-v` succeeds when any line lacks the text | `if docker logs api 2>&1 \| grep -q TEXT; then exit 1; fi` | 4.3 |
 | T26 | Docker build context would include 10+ GB (data, checkpoints, kNN index with raw text) | default context is the whole folder | allowlist `.dockerignore` (`*` then `!` only the needed paths) | 4.2 |
+| T27 | Thinking check on eval_v1 compares 172 posts, not 200 | the reference classifier label comes from the 4B trace, which lacks classifier_score on 28 posts | same rule for every model; documented in D3.15 (HateCheck: 201 of 201) | 3b.9 |
+| T28 | Probe prints a `FutureWarning` per fold: `'C' was deprecated in version 1.10` | scikit-learn 1.10 renames `C` to `alpha = 1/C` | warning filtered in `eval/probe.py`; `C` kept so the model matches the preregistered design | 3b.9 |
