@@ -1,0 +1,109 @@
+{
+ "rule": "lowest threshold with >= 90% accuracy on decided dev_router posts",
+ "thresholds": {
+  "classifier": 0.72,
+  "agent_v2": 0.96
+ },
+ "dev_router": {
+  "classifier": {
+   "n": 1538,
+   "threshold": 0.72,
+   "coverage": 0.6177,
+   "acc_decided": 0.9042,
+   "acc_no_abstention": 0.7783,
+   "confident_wrong_rate": 0.0592,
+   "abstain_rate": 0.3823
+  },
+  "agent_v2": {
+   "n": 1538,
+   "threshold": 0.96,
+   "coverage": 0.4356,
+   "acc_decided": 0.9418,
+   "acc_no_abstention": 0.7529,
+   "confident_wrong_rate": 0.0254,
+   "abstain_rate": 0.5644
+  }
+ },
+ "eval": {
+  "eval_v1": {
+   "classifier": {
+    "n": 1907,
+    "threshold": 0.72,
+    "coverage": 0.6848,
+    "acc_decided": 0.9081,
+    "acc_no_abstention": 0.7992,
+    "confident_wrong_rate": 0.0629,
+    "abstain_rate": 0.3152
+   },
+   "agent_v2": {
+    "n": 1907,
+    "threshold": 0.96,
+    "coverage": 0.4872,
+    "acc_decided": 0.9279,
+    "acc_no_abstention": 0.7766,
+    "confident_wrong_rate": 0.0351,
+    "abstain_rate": 0.5128
+   }
+  },
+  "ood_hatecheck_v1": {
+   "classifier": {
+    "n": 3728,
+    "threshold": 0.72,
+    "coverage": 0.5456,
+    "acc_decided": 0.8206,
+    "acc_no_abstention": 0.7733,
+    "confident_wrong_rate": 0.0979,
+    "abstain_rate": 0.4544
+   },
+   "agent_v2": {
+    "n": 3728,
+    "threshold": 0.96,
+    "coverage": 0.2932,
+    "acc_decided": 0.9149,
+    "acc_no_abstention": 0.8171,
+    "confident_wrong_rate": 0.0249,
+    "abstain_rate": 0.7068
+   }
+  },
+  "ood_mhs_v1": {
+   "classifier": {
+    "n": 1200,
+    "threshold": 0.72,
+    "coverage": 0.63,
+    "acc_decided": 0.8399,
+    "acc_no_abstention": 0.7183,
+    "confident_wrong_rate": 0.1008,
+    "abstain_rate": 0.37
+   },
+   "agent_v2": {
+    "n": 1200,
+    "threshold": 0.96,
+    "coverage": 0.455,
+    "acc_decided": 0.9048,
+    "acc_no_abstention": 0.7275,
+    "confident_wrong_rate": 0.0433,
+    "abstain_rate": 0.545
+   }
+  },
+  "robust_v1": {
+   "classifier": {
+    "n": 2000,
+    "threshold": 0.72,
+    "coverage": 0.5825,
+    "acc_decided": 0.9519,
+    "acc_no_abstention": 0.884,
+    "confident_wrong_rate": 0.028,
+    "abstain_rate": 0.4175
+   },
+   "agent_v2": {
+    "n": 2000,
+    "threshold": 0.96,
+    "coverage": 0.3985,
+    "acc_decided": 0.9787,
+    "acc_no_abstention": 0.9005,
+    "confident_wrong_rate": 0.0085,
+    "abstain_rate": 0.6015
+   }
+  }
+ }
+}

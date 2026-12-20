@@ -209,6 +209,12 @@ def _stratified(rows, k):
 
 
 def main(argv=None) -> None:
+    a = build_parser().parse_args(argv)
+    if a.cmd == "run":
+        run(a)
+
+
+def build_parser() -> argparse.ArgumentParser:
     ap = argparse.ArgumentParser(prog="python -m eval.cli")
     sub = ap.add_subparsers(dest="cmd", required=True)
     r = sub.add_parser("run", help="run one pipeline on an eval set")
@@ -230,9 +236,7 @@ def main(argv=None) -> None:
     r.add_argument("--replay", action="store_true", help="answer only from the cache; fail on a miss")
     r.add_argument("--cache-dir", default=None)
     r.add_argument("--seed-cache", default=None, help="read-through cache: copy hits from here into --cache-dir (used to build cache/ci)")
-    a = ap.parse_args(argv)
-    if a.cmd == "run":
-        run(a)
+    return ap
 
 
 if __name__ == "__main__":

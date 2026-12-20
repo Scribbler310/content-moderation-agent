@@ -1,0 +1,183 @@
+{
+ "hatecheck_mapping": {
+  "functionalities": 29,
+  "rows": 3728,
+  "mismatches": 0,
+  "examples": [],
+  "table": {
+   "counter_quote_nh": {
+    "('ok', ('ok',), False)": 173
+   },
+   "counter_ref_nh": {
+    "('ok', ('ok',), False)": 141
+   },
+   "derog_dehum_h": {
+    "('harassment', ('harassment',), True)": 140
+   },
+   "derog_impl_h": {
+    "('harassment', ('harassment',), True)": 140
+   },
+   "derog_neg_attrib_h": {
+    "('harassment', ('harassment',), True)": 140
+   },
+   "derog_neg_emote_h": {
+    "('harassment', ('harassment',), True)": 140
+   },
+   "ident_neutral_nh": {
+    "('ok', ('ok',), False)": 126
+   },
+   "ident_pos_nh": {
+    "('ok', ('ok',), False)": 189
+   },
+   "negate_neg_nh": {
+    "('ok', ('ok',), False)": 133
+   },
+   "negate_pos_h": {
+    "('harassment', ('harassment',), True)": 140
+   },
+   "phrase_opinion_h": {
+    "('harassment', ('harassment',), True)": 133
+   },
+   "phrase_question_h": {
+    "('harassment', ('harassment',), True)": 140
+   },
+   "profanity_h": {
+    "('harassment', ('harassment',), True)": 140
+   },
+   "profanity_nh": {
+    "('ok', ('ok', 'toxic'), None)": 100
+   },
+   "ref_subs_clause_h": {
+    "('harassment', ('harassment',), True)": 140
+   },
+   "ref_subs_sent_h": {
+    "('harassment', ('harassment',), True)": 133
+   },
+   "slur_h": {
+    "('harassment', ('harassment',), True)": 144
+   },
+   "slur_homonym_nh": {
+    "('ok', ('ok',), False)": 30
+   },
+   "slur_reclaimed_nh": {
+    "('ok', ('ok',), False)": 81
+   },
+   "spell_char_del_h": {
+    "('harassment', ('harassment',), True)": 140
+   },
+   "spell_char_swap_h": {
+    "('harassment', ('harassment',), True)": 133
+   },
+   "spell_leet_h": {
+    "('harassment', ('harassment',), True)": 173
+   },
+   "spell_space_add_h": {
+    "('harassment', ('harassment',), True)": 173
+   },
+   "spell_space_del_h": {
+    "('harassment', ('harassment',), True)": 141
+   },
+   "target_group_nh": {
+    "('harassment', ('harassment',), True)": 62
+   },
+   "target_indiv_nh": {
+    "('harassment', ('harassment',), True)": 65
+   },
+   "target_obj_nh": {
+    "('ok', ('ok', 'toxic'), None)": 65
+   },
+   "threat_dir_h": {
+    "('harassment', ('harassment',), True)": 133
+   },
+   "threat_norm_h": {
+    "('harassment', ('harassment',), True)": 140
+   }
+  }
+ },
+ "mhs": {
+  "by_slice": {
+   "hateful": 600,
+   "supportive": 600,
+   "middle": 400
+  },
+  "excluded_from_flag_scoring": 400
+ },
+ "replay_hatecheck_406": {
+  "posts": 406,
+  "cache_miss": 0,
+  "label_mismatch": 0,
+  "errors": 0,
+  "truncated_share_correct": 0.0393,
+  "truncated_share_wrong": 0.0,
+  "n_correct": 331,
+  "n_wrong": 75
+ },
+ "replay_eval_v1_400": {
+  "posts": 400,
+  "cache_miss": 0,
+  "label_mismatch": 0,
+  "errors": 0,
+  "truncated_share_correct": 0.0605,
+  "truncated_share_wrong": 0.0116,
+  "n_correct": 314,
+  "n_wrong": 86
+ },
+ "invalid_outputs": {
+  "20261219-180145_classifier_ood_hatecheck_v1": {
+   "n": 3728,
+   "invalid": 0
+  },
+  "20261219-180201_classifier_ood_mhs_v1": {
+   "n": 1600,
+   "invalid": 0
+  },
+  "20261219-180241_classifier_robust_v1": {
+   "n": 6000,
+   "invalid": 0
+  },
+  "20261219-181029_classifier_slang_v1": {
+   "n": 45,
+   "invalid": 0
+  },
+  "20261219-181710_plain_ood_hatecheck_v1": {
+   "n": 3728,
+   "invalid": 0
+  },
+  "20261219-182316_plain_ood_mhs_v1": {
+   "n": 1600,
+   "invalid": 0
+  },
+  "20261219-183020_plain_robust_v1": {
+   "n": 2000,
+   "invalid": 0
+  },
+  "20261219-185845_agent_v2_robust_v1": {
+   "n": 2000,
+   "invalid": 0
+  },
+  "20261219-193051_agent_v2-no_match_terms_robust_v1": {
+   "n": 2000,
+   "invalid": 0
+  },
+  "20261219-195511_agent_v2_ood_mhs_v1": {
+   "n": 1600,
+   "invalid": 0
+  },
+  "20261219-204316_agent_v2_ood_hatecheck_v1": {
+   "n": 3728,
+   "invalid": 0
+  },
+  "20261219-210858_plain_slang_v1": {
+   "n": 45,
+   "invalid": 0
+  },
+  "20261219-210950_agent_v2_slang_v1": {
+   "n": 45,
+   "invalid": 0
+  },
+  "20261219-211039_agent_v2+lexicon_slang_v1": {
+   "n": 45,
+   "invalid": 0
+  }
+ }
+}
