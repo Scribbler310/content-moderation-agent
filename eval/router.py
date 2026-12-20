@@ -166,6 +166,14 @@ def main():
                            "confidence_rule": curve(np.argsort(conf, kind="stable"), yc, ya, rates),
                            "router": curve(np.argsort(-gain, kind="stable"), yc, ya, rates),
                            "oracle": curve(oracle, yc, ya, rates)}
+        # per-post final correctness at the preregistered 20% escalation rate, for the paired test (eval.confirm)
+        k = int(round(0.2 * len(rows)))
+        dec = {"ids": [r["id"] for r in rows]}
+        for nm, order in (("confidence_rule", np.argsort(conf, kind="stable")), ("router", np.argsort(-gain, kind="stable"))):
+            esc = np.zeros(len(rows), bool); esc[order[:k]] = True
+            dec[nm] = np.where(esc, ya, yc).astype(int).tolist()
+        (ROOT / "results" / "raw").mkdir(exist_ok=True)
+        (ROOT / "results" / "raw" / f"router_decisions_{ev}.json").write_text(json.dumps(dec), newline="\n")
     (ROOT / "results" / "router.json").write_text(json.dumps(rep, indent=1), newline="\n")
     print(json.dumps({k: v for k, v in rep.items() if k != "gain_coefficients"}, indent=1))
     print("top gain features:", list(rep["gain_coefficients"].items())[:8])
