@@ -26,6 +26,7 @@ A social platform or forum needs every post labelled **toxic**, **harassment**, 
 |---|---|---|
 | Classifier beats agent on familiar data | 0.812 vs 0.791 | Trained on the same sources; the crowd raters' labelling convention is learnable and differs from the written policy in 58 of 100 agent failures |
 | Plain prompt beats classifier on HateCheck | 0.852 vs 0.771 | Training data labels identity-mention posts abusive 73% of the time vs 54% otherwise; the classifier learned the mention, not the attack |
+| Decision model d3 leads on unfamiliar data | HateCheck 0.955, Measuring Hate Speech 0.835; eval_v1 only 0.636 | Not established. Applying the written policy literally would give this pattern, and so would training on similar tests; the overlap is unchecked |
 | Agent trails plain prompt on HateCheck | 0.811 vs 0.852 | Anchoring: agreement with the classifier 95% to 97% vs 85% to 90% for the plain prompt; right on only 10% to 22% of classifier-hard posts |
 | Removing the classifier tool | HateCheck 0.857 (p = 0.0009 vs with it); eval_v1 0.681 | Confirms the anchor; the tool is worth 0.105 F1 on familiar data |
 | 9B vs 4B agent | HateCheck +0.071 (Holm p < 0.001); eval_v1 -0.043 (n.s.) | The 9B overrules the classifier 2 to 3 times as often below 0.95 confidence, and its overrules are 80% to 100% right there; it applies the written policy more literally, which matches HateCheck's labels and not eval_v1's convention |
@@ -89,6 +90,7 @@ Together with A2: deference is a decision behavior that more deliberation reduce
 
 - Stress subsets for the 9B are 406 cases; the slang probe is 45 posts and descriptive only.
 - Labels: eval_v1 follows crowd raters, HateCheck follows a written taxonomy; "better" depends on which convention a platform wants, and the 9B's eval_v1 loss is mostly that.
+- The d3 result is descriptive, as preregistered, and its training data has not been checked for overlap with the test sets. It was left out of this write-up until 2026-12-24.
 - English only. One run per configuration at temperature 0; the variance across seeds is not measured.
 - Energy is estimated from utilization; Windows exposes no GPU power counter for this card.
 

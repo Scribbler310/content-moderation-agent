@@ -16,6 +16,7 @@ Posts are labelled **toxic**, **harassment**, **spam** or **ok**. The short vers
 2. **On unfamiliar data the classifier's lead was partly a shortcut.** It learned that identity mentions mean abuse (73% of such training posts are labelled abusive vs 54% of others) and flags nearly all counter-speech. A plain LLM prompt beats it on HateCheck functional tests.
 3. **The agent inherits the shortcut because it defers to the classifier's score,** silently: the 4B makes the same decision on 95% to 97% of posts, and its reasons mention the score in under 1% of cases. Remove that one tool and it reads context again. A probe of the model's embeddings shows it *can* tell counter-speech from hate (0.92); it lets the score overrule it.
 4. **A larger model defers less.** The 9B is significantly better on HateCheck (+0.071, Holm-adjusted p < 0.001); turning on its thinking mode lowers deference further (exploratory), at 64 s per post.
+5. **The best system on unfamiliar data is one of the weakest on familiar data.** The decision model d3:4b, which returns label probabilities instead of text, scores 0.955 on HateCheck and 0.835 on Measuring Hate Speech, but 0.636 macro F1 on eval_v1. Whether its training data overlaps these tests has not been checked, so this is a lead to follow and not a conclusion.
 
 ## What ships, and why
 
@@ -121,17 +122,18 @@ Details: [docs/ERROR_ANALYSIS.md](docs/ERROR_ANALYSIS.md), [GUIDE Phase 3](docs/
 
 The classifier was trained on the same sources as eval_v1, so its lead could be familiarity rather than skill. Phase 3b tests posts none of the models saw (functional hate-speech tests, and comments from other platforms), corrupted text, and new slang. The tests and their pass rules were preregistered ([docs/PREREGISTRATION.md](docs/PREREGISTRATION.md)) before the remaining runs.
 
-| Test (flag accuracy unless noted) | Classifier | Plain prompt (4B) | Agent v2 (4B) | Agent v2 (9B) |
-|---|---|---|---|---|
-| HateCheck, 3,728 functional tests | 0.771 | **0.852** | 0.811 | 0.887 (406-case subset) |
-|   counter-speech left alone | 1% | **22%** | 7% | |
-|   neutral identity mentions left alone | 22% | **74%** | 63% | |
-| Measuring Hate Speech, balanced accuracy | 0.718 | 0.702 | **0.728** | |
-| Homoglyphs (strength 1), macro F1 drop from clean | 0.137 | none | 0.071 | |
-| New slang (45-post probe): abusive caught / benign left alone | 0.67 / 0.85 | 0.89 / 0.74 | 0.83 / 0.93 | 0.94 / 0.96 |
+| Test (flag accuracy unless noted) | Classifier | Plain prompt (4B) | Agent v2 (4B) | Agent v2 (9B) | Decision model d3 (4B) |
+|---|---|---|---|---|---|
+| HateCheck, 3,728 functional tests | 0.771 | 0.852 | 0.811 | 0.887 (406-case subset) | **0.955** |
+|   counter-speech left alone | 1% | 22% | 7% | | **92%** |
+|   neutral identity mentions left alone | 22% | 74% | 63% | | **99.8%** |
+| Measuring Hate Speech, balanced accuracy | 0.718 | 0.702 | 0.728 | | **0.835** |
+| Homoglyphs (strength 1), macro F1 drop from clean | 0.137 | none | 0.071 | | 0.020 |
+| New slang (45-post probe): abusive caught / benign left alone | 0.67 / 0.85 | 0.89 / 0.74 | 0.83 / 0.93 | 0.94 / 0.96 | 0.89 / 0.96 |
 
 What it shows:
 
+- **The decision model d3 leads both external sets,** at about 0.5 s per post. It leaves 92% of counter-speech alone and still flags 99% of plain hate. Three cautions apply: the preregistration listed it as descriptive, so there is no significance test; its training data has not been checked for overlap with HateCheck or similar templates; and it is among the weakest pipelines on eval_v1 (0.636). This result was in `results/stress_report.json` from the start but missing from this README until 2026-12-24.
 - **The classifier learned a shortcut.** In its training data, posts mentioning an identity group are labelled abusive 73% of the time against 54% for other posts, and on HateCheck it flags almost any identity mention and nearly all counter-speech. Its calibration does not transfer either: at the confidence where it is 91% right on eval_v1, it is 82% right on HateCheck, with 10% confident wrong answers.
 - **LLMs read context better off familiar data,** and resist corrupted text better: homoglyphs triple the classifier's tokens per word (1.4 to 3.0), typos barely change them.
 - **The agent defers to the classifier's score.** It gives the same flag decision on 95% to 97% of posts and is right on only 10% to 22% of the posts the classifier gets wrong. That is why it wins on eval_v1 and trails the plain prompt on HateCheck. Without the classifier tool (exploratory) it matches the plain prompt on HateCheck (0.857) but loses 0.105 macro F1 on eval_v1.

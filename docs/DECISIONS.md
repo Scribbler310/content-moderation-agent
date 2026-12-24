@@ -282,3 +282,10 @@ A dated log of every choice: the options considered, the choice, and why. Each p
 ## 2026-12-20 D4.4: Metrics
 
 Prometheus counters for requests (by endpoint and status), posts (by label and path), needs_review, escalations and LLM fallbacks; histograms for request latency and batch size; a ready gauge. The ratio of needs_review to posts is the operational signal that the input has drifted away from the training data (calibration does not transfer, D3.11), and the fallback counter says whether the LLM is healthy.
+
+## 2026-12-24 D4.5: Report the decision model's stress results
+
+- **Omission:** the preregistration promised d3 on the stress sets alongside the other pipelines. The runs were done on 2026-12-19 and are in `results/stress_report.json`, but the README and WRITEUP tables left them out. Found while writing a report from the committed results.
+- **Result:** HateCheck 0.955, Measuring Hate Speech balanced accuracy 0.835, slang 0.89 caught / 0.96 left alone, homoglyph drop 0.020, against 0.636 macro F1 on eval_v1. The HateCheck figure was recomputed from the stored predictions.
+- **What does not change:** the preregistered tests did not include d3, and the served default stays the classifier. d3 was measured as an escalation target on eval_v1 only, where no threshold helped.
+- **Open:** check d3's training data for overlap with the test sets before relying on this.
